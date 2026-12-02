@@ -1,5 +1,5 @@
 From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
-Date: Tue, 03 Nov 2026 20:00:00 +0800
+Date: Wed, 02 Dec 2026 20:00:00 +0800
 Subject: [PATCH] honour STRATA_PACKAGE_MANAGED=1 in install and update
 
 Strata acquires things in two ways: `strata install` hands over to the installer
@@ -26,9 +26,10 @@ STRATA_PACKAGE_MANAGED=0.
 
 Upstream status: not submitted; Gentoo packaging only.
 ---
+---
 --- a/terminal/strata_cli/cli.py
 +++ b/terminal/strata_cli/cli.py
-@@ -2140,6 +2140,10 @@ def _install(a: argparse.Namespace) -> int:
+@@ -2191,6 +2191,10 @@
      """The one place the terminal acquires anything: it hands over to the installer (setup.py) of a full Strata
      folder, which is where pip, the engine and the models are fetched. A folder without it (the terminal archive)
      says so and names what to do instead."""
@@ -41,7 +42,7 @@ Upstream status: not submitted; Gentoo packaging only.
          return _error("this folder has no installer (setup.py). Engines, models and updates are installed from a "
 --- a/terminal/strata_cli/update_cmd.py
 +++ b/terminal/strata_cli/update_cmd.py
-@@ -304,6 +304,14 @@ def requested_hardware(backend: str, environ=None) -> dict:
+@@ -304,6 +304,14 @@
      return hardware
  
  
@@ -56,7 +57,7 @@ Upstream status: not submitted; Gentoo packaging only.
  def run(a) -> int:
      from strata_control import acquisition, engine_component as ec, feed as feedmod, signing, updater
      machine = a.output in ("json", "jsonl")
-@@ -315,6 +323,21 @@ def run(a) -> int:
+@@ -315,6 +323,21 @@
              print(f"strata: {message}", file=sys.stderr)
          return code
  

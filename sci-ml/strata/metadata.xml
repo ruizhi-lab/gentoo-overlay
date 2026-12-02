@@ -17,7 +17,9 @@
 		Qwen3.8 sizes. The catalogue also lists
 		Tencent Hy4-Flash and Thinking Machines Inkling-2-Mini, whose model files
 		the terminal can prepare, but each engine is a separate upstream component
-		(strata-hy4 and strata-inkling) that this package does not build.
+		(strata-hy4 and strata-inkling) that this package does not build, and the
+		Hy4-Flash GGUF builds the catalogue has offered since 0.2.24 need an
+		opt-in engine option (STRATA_BUILD_HY4_FLASH, CUDA-only) that is off here.
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.

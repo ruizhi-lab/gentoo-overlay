@@ -175,6 +175,14 @@ explicitly requires otherwise.
   model but cannot start it; keep that distinction in the ebuild comments,
   `metadata.xml` and `files/README.gentoo` instead of claiming the package runs
   the two supported Qwen families unconditionally.
+- 0.2.24 lists Tencent Hy4-Flash a second time, as GGUF builds
+  (SQ-64/SQ-96/SQ-128) that run inside the main engine when it is compiled with
+  `-DSTRATA_BUILD_HY4_FLASH=ON`. That option is CUDA-only and off by default
+  ("opt-in until its gates pass"), and the ebuild keeps the default, so the
+  terminal offers the GGUF builds but reports that the engine has no Hy4-Flash
+  (GGUF) support. 0.2.24 also adds `STRATA_BUILD_SPLIT` (OFF, the sFNX split
+  engine), which the ebuild likewise leaves off. The vendored ggml pin is
+  unchanged (`3cf03257f219afbe7334045ff7c6a06ac68c627d`).
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

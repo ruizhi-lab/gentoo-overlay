@@ -186,6 +186,9 @@ src_configure() {
 	# separate shape components (strata-inkling and strata-hy4), not the Strata engine: src_compile builds only the
 	# strata target, so neither is installed. That binary runs both Flash-Next and Qwen3.6, selecting the latter's
 	# engine path from the GGUF architecture, so the separate strata-q36 wrapper is not needed in the component.
+	# 0.2.24 adds STRATA_BUILD_HY4_FLASH (the Hy4-Flash GGUF engine, CUDA-only, opt-in "until its gates pass") and
+	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF); both stay at their defaults here, so a Hy4-Flash GGUF
+	# launch reports that this engine was built without Hy4-Flash support.
 
 	if use hip; then
 		# cmake/hip_backend.cmake refuses every architecture it does not know, so the list comes from
@@ -521,6 +524,11 @@ pkg_postinst() {
 		elog "which need their own engine programs (upstream's separate components strata-hy4"
 		elog "and strata-inkling). This package does not build them, so starting either model"
 		elog "reports that its engine is not installed."
+		elog
+		elog "Since 0.2.24 the list also offers Hy4-Flash as GGUF (SQ-64/SQ-96/SQ-128), which"
+		elog "runs inside the main engine only when it is built with the opt-in"
+		elog "STRATA_BUILD_HY4_FLASH (CUDA-only, off here), so it reports that this engine"
+		elog "has no Hy4-Flash (GGUF) support."
 	fi
 	elog
 	elog "The engine is a system component under /usr/lib/${PN}/components,"

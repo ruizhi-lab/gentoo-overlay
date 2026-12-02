@@ -19,11 +19,11 @@ REQUIRED_USE="${PYTHON_REQUIRED_USE} ?? ( cuda rocm )"
 
 RDEPEND="
 	${PYTHON_DEPS}
-	~dev-python/comfyui-embedded-docs-0.5.17[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-frontend-package-1.59.6[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-workflow-templates-0.11.111[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-embedded-docs-0.5.18[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-frontend-package-1.59.15[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-workflow-templates-0.11.123[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfy-aimdo-0.6.0[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfy-kitchen-0.2.41[cuda?,rocm?,${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfy-kitchen-0.2.42[cuda?,rocm?,${PYTHON_SINGLE_USEDEP}]
 	$(python_gen_cond_dep '
 		>=sci-ml/tokenizers-0.13.3[${PYTHON_USEDEP}]
 	')
