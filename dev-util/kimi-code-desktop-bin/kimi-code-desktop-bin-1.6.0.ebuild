@@ -8,10 +8,10 @@ inherit chromium-2 desktop optfeature pax-utils unpacker xdg
 DESCRIPTION="Desktop GUI for the Kimi Code agent"
 HOMEPAGE="https://www.kimi.com/code"
 
-# The vendor publishes the same .deb on its CDN and in the GitHub release of
-# MoonshotAI/kimi-code (tag kimi-code-desktop@${PV}); both carry identical
-# contents, so the CDN URL is used because it does not need the tag suffix.
-SRC_URI="https://code.kimi.com/kimi-code/desktop/binaries/${PV}/KimiCode-${PV}-linux-amd64.deb
+# The vendor also publishes the same .deb on its CDN, but the CDN lags the
+# GitHub release of MoonshotAI/kimi-code (tag kimi-code-desktop@${PV}), so the
+# release asset is used.
+SRC_URI="https://github.com/MoonshotAI/kimi-code/releases/download/kimi-code-desktop%40${PV}/KimiCode-${PV}-linux-amd64.deb
 	-> ${P}.deb"
 S=${WORKDIR}
 
