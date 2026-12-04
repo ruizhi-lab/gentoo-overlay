@@ -178,6 +178,12 @@ src_configure() {
 		-DSTRATA_BUILD_TESTS=OFF
 		# upstream's release engine is portable: an AVX2 baseline instead of whatever CPU compiled it
 		-DSTRATA_PORTABLE=ON
+		# 0.2.25's package_engine.py (tools/packaging/elf_check.py) refuses a binary whose RUNPATH names a
+		# build-machine folder such as the CUDA toolkit's; the component layout resolves its libraries
+		# beside the binary, so the install RPATH is $ORIGIN, exactly as upstream's packaging scripts pass it.
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+		-DCMAKE_SKIP_BUILD_RPATH=OFF
+		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
 	)
 	# 0.2.16 keeps ggml in engine/third_party/strata-ggml and gives the reader no llama.cpp at all, so
 	# -DSTRATA_GGML_DIR is left unset: it is the override for a llama.cpp checkout, not a requirement.
@@ -189,6 +195,8 @@ src_configure() {
 	# 0.2.24 adds STRATA_BUILD_HY4_FLASH (the Hy4-Flash GGUF engine, CUDA-only, opt-in "until its gates pass") and
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF); both stay at their defaults here, so a Hy4-Flash GGUF
 	# launch reports that this engine was built without Hy4-Flash support.
+	# 0.2.25 adds STRATA_BUILD_LING32 (the Ling-3.2-Air .strata engine, CUDA-only, OFF): another separate
+	# component program (strata-ling32), not built here either.
 
 	if use hip; then
 		# cmake/hip_backend.cmake refuses every architecture it does not know, so the list comes from
@@ -453,14 +461,21 @@ install_terminal() {
 	doins ref/load.py
 
 	insinto "${root}/data"
-	# hy4-sources.json (0.2.18) and inkling-sources.json (0.2.20) carry the download bases that
-	# strata_control/hy4_family.py and inkling_family.py read: without them those families offer only model
-	# files that are already on disk. draft_vocab_arabic.bin (0.2.20) is one of the drafter vocabularies that
-	# strata_control/drafting.py selects by the computer's language.
+	# hy4-sources.json (0.2.18), inkling-sources.json (0.2.20) and ling32-sources.json (0.2.25) carry the
+	# download bases that strata_control/hy4_family.py, inkling_family.py and ling32_family.py read: without
+	# them those families offer only model files that are already on disk. ling32-ranks.json (0.2.25) is the
+	# per-rank byte table ling32_fit.py plans with. draft_vocab_arabic.bin (0.2.20) is one of the drafter
+	# vocabularies that strata_control/drafting.py selects by the computer's language.
 	doins data/gguf_fingerprints.json data/hy4-sources.json data/inkling-sources.json \
+		data/ling32-sources.json data/ling32-ranks.json \
 		data/draft_vocab.bin data/draft_vocab_arabic.bin data/draft_vocab_cyrillic.bin \
 		data/draft_vocab_en.bin data/draft_vocab_fr.bin data/draft_vocab_latin.bin \
 		data/expert-profile.bin data/expert-profile-coder.bin
+
+	# setup.py reads the experimental speed-projection control vector from the install root
+	# (ESP_VECTOR = data/experimental-speed-projection/...); it is off unless asked for, but the files have
+	# to be there for the option to work at all.
+	doins -r data/experimental-speed-projection
 
 	# drafting_fetch.provide_licence() copies this Apache-2.0 text and the "modified by Strata"
 	# notice beside the tuned drafter it fetches, resolving it from the install root. Upstream's
@@ -529,6 +544,10 @@ pkg_postinst() {
 		elog "runs inside the main engine only when it is built with the opt-in"
 		elog "STRATA_BUILD_HY4_FLASH (CUDA-only, off here), so it reports that this engine"
 		elog "has no Hy4-Flash (GGUF) support."
+		elog
+		elog "Since 0.2.25 the list also shows Ling-3.2-Air (.strata files), whose engine is"
+		elog "upstream's separate component strata-ling32 (STRATA_BUILD_LING32, CUDA-only,"
+		elog "off here), so starting it reports that its engine is not installed."
 	fi
 	elog
 	elog "The engine is a system component under /usr/lib/${PN}/components,"

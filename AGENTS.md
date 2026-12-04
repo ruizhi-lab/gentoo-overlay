@@ -183,6 +183,26 @@ explicitly requires otherwise.
   (GGUF) support. 0.2.24 also adds `STRATA_BUILD_SPLIT` (OFF, the sFNX split
   engine), which the ebuild likewise leaves off. The vendored ggml pin is
   unchanged (`3cf03257f219afbe7334045ff7c6a06ac68c627d`).
+- 0.2.25 lists Ling-3.2-Air (`.strata` v1.1 files, offered through
+  `terminal/data/ling32-sources.json`, with the per-rank byte table
+  `terminal/data/ling32-ranks.json` that `strata_control/ling32_fit.py`
+  resolves from the install root; the ebuild installs both). Its engine is the
+  separate component `strata-ling32` (`STRATA_BUILD_LING32`, CUDA-only, OFF),
+  which the ebuild does not build, so a Ling launch reports that its engine is
+  not installed — the same situation as Hy4-Flash and Inkling-2-Mini. 0.2.25
+  also adds `terminal/data/experimental-speed-projection/` (a control-vector
+  GGUF that `setup.py` reads from the install root as `ESP_VECTOR`), which the
+  ebuild installs as well; `terminal/data/quant_quality/` serves only the
+  uninstalled `tools/quant_quality.py` and stays out. The vendored ggml pin is
+  still unchanged.
+- Since 0.2.25 `tools/packaging/package_engine.py` (via `elf_check.py`)
+  refuses a binary whose RUNPATH names a build-machine folder such as the CUDA
+  toolkit's. The ebuild therefore configures the engine with
+  `-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_SKIP_BUILD_RPATH=OFF
+  -DCMAKE_INSTALL_RPATH=$ORIGIN`, the flags upstream's own packaging scripts
+  pass; the vision project sets `$ORIGIN` itself. Do not drop them: without
+  them the install phase dies with "a program or library looks for libraries
+  in a folder of the build machine".
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1
