@@ -202,6 +202,16 @@ explicitly requires otherwise.
   With a flag off the terminal still lists the family but reports that its
   engine is not installed; keep the ebuild comments, `metadata.xml` and
   `files/README.gentoo` in step with what is actually built.
+- When a release adds a catalogue family, check for a new shape component
+  before bumping: each family module in `terminal/strata_control/*_family.py`
+  names its `SHAPE` and `COMPONENT`, a new `terminal/data/*-sources.json` must
+  be installed, and a new engine program means a new USE flag and a
+  `package_engine --shape` call. After the build, verify with
+  `strata components engines` (with `STRATA_COMPONENTS_DIR` pointing at the
+  image) that every component is listed, and start each binary once
+  (`--version`; the geometry engines also answer `--geometry`). Program
+  versions may lag the package version (strata-hy4 prints its own); the
+  package version is always the engine version from `engine/CMakeLists.txt`.
 - 0.2.24 lists Tencent Hy4-Flash a second time, as GGUF builds
   (SQ-64/SQ-96/SQ-128) that run inside the main engine when it is compiled with
   `-DSTRATA_BUILD_HY4_FLASH=ON`. That option is CUDA-only; upstream's own
@@ -306,9 +316,14 @@ explicitly requires otherwise.
   `install-file`, `use` or `remove` would otherwise write or delete files
   there that the package database does not know about, leaving the installed
   component inconsistent with what this ebuild merged. `components add-build`
-  joined that list in 0.2.16 and is guarded too. Upstream's
-  `STRATA_NO_ACQUIRE` is not a substitute: it only guards downloads and install
-  steps, does not cover the `use`/`remove` writers, and does not name emerge.
+  joined that list in 0.2.16 and is guarded too. The shape components under
+  `components/shapes/` are covered by the same policy: they live in the same
+  Portage-owned tree and are written by the same guarded commands, and with a
+  shape USE flag off `strata launch` cannot fetch the missing engine into the
+  root-owned folder — that is intended; the answer is the USE flag, not a
+  per-user fetch. Upstream's `STRATA_NO_ACQUIRE` is not a substitute: it only
+  guards downloads and install steps, does not cover the `use`/`remove`
+  writers, and does not name emerge.
 - The guard is gated on `STRATA_PACKAGE_MANAGED=1`, which only the installed
   launcher exports, so it protects the normal entry point and not a sandbox. It
   must cover every command that writes the component folder, while read-only
