@@ -167,34 +167,53 @@ explicitly requires otherwise.
   `STRATA_BUILD_DSV41=ON`, which this package does not build, so it is not
   available here either. Users with other models want
   `sci-misc/prism-llama-cpp` or `sci-misc/llama-cpp` from guru.
-- 0.2.18 adds Tencent Hy4-Flash (`hy4-flash`, `.strata` files, listed through
-  `terminal/data/hy4-sources.json`, which the ebuild must install). It has an
-  engine of its own, the component `strata-hy4` (shape `hy4`), which no ebuild
-  here builds: `engine/src/hy4flash` is compiled by hand-written upstream
-  scripts, not by `engine/CMakeLists.txt`. The terminal therefore offers the
-  model but cannot start it; keep that distinction in the ebuild comments,
-  `metadata.xml` and `files/README.gentoo` instead of claiming the package runs
-  the two supported Qwen families unconditionally.
+- The catalogue's other model families run on shape engines, separate programs
+  the terminal resolves as components under
+  `<components>/shapes/<shape>/engine/<version>-<platform>-<backend>/`
+  (`strata_control/shape_engine.py`), never in place of the Strata engine. The
+  ebuild builds them all, each behind its own USE flag (all on by default),
+  and packages them with `package_engine.py --shape`:
+  - `hy4` (USE `hy4`, 0.2.18): Tencent Hy4-Flash `.strata` files, offered
+    through `terminal/data/hy4-sources.json` (installed). The component
+    `strata-hy4` is the `strata-hy4` target of the main project
+    (`STRATA_BUILD_HY4`, `engine/src/hy4flash`, CUDA or HIP); it links the
+    system zstd (`app-arch/zstd` in the `hy4` deps).
+  - `inkling2` (USE `inkling`, 0.2.20): Inkling-2-Mini. The component
+    `strata-inkling` is the `strata-inkling` target of the main project
+    (`engine/src/inkling2`, ON by default; the binary lands in
+    `<build>/src/inkling2/`).
+  - `ling32` (USE `ling32`, 0.2.25): Ling-3.2-Air `.strata` v1.1, offered
+    through `terminal/data/ling32-sources.json` with the per-rank byte table
+    `ling32-ranks.json` (both installed; `ling32_fit.py` resolves them from the
+    install root). The component `strata-ling32` is the standalone project
+    `engine/src/ling32` (`LING32_CUDA`/`LING32_HIP`), built like upstream's
+    `tools/packaging/ling32/build_linux.sh`: vendored zstd, `$ORIGIN` RPATH,
+    CUDA archs as `-real` plus the last one `-virtual`.
+  - `q4_lite` (USE `qwen4`, 0.2.26): Qwen4-35B-A3B (`qwen4_moe`, `.strata`
+    v1.2 Compact/Balanced/Ultra plus PLE table, MTP, Vision and Loop files,
+    offered through `terminal/data/qwen4-sources.json`, installed). The
+    component `strata-q4-lite` holds TWO programs: `strata`, the main engine
+    reconfigured at `-DSTRATA_GEOMETRY=q4_lite` (the Unsloth GGUF build, with
+    the same picture reader as the main engine), and `strata-q4-lite`, the
+    standalone host of `engine/src/q4lite` (vendored zstd, plain arch numbers).
+    The second program is not the manifest's entrypoint, so it is packaged with
+    `--include strata-q4-lite`. On HIP the q4_lite package, like the main
+    engine, needs the hipBLASLt tuning tables staged.
+  With a flag off the terminal still lists the family but reports that its
+  engine is not installed; keep the ebuild comments, `metadata.xml` and
+  `files/README.gentoo` in step with what is actually built.
 - 0.2.24 lists Tencent Hy4-Flash a second time, as GGUF builds
   (SQ-64/SQ-96/SQ-128) that run inside the main engine when it is compiled with
-  `-DSTRATA_BUILD_HY4_FLASH=ON`. That option is CUDA-only and off by default
-  ("opt-in until its gates pass"), and the ebuild keeps the default, so the
-  terminal offers the GGUF builds but reports that the engine has no Hy4-Flash
-  (GGUF) support. 0.2.24 also adds `STRATA_BUILD_SPLIT` (OFF, the sFNX split
-  engine), which the ebuild likewise leaves off. The vendored ggml pin is
-  unchanged (`3cf03257f219afbe7334045ff7c6a06ac68c627d`).
-- 0.2.25 lists Ling-3.2-Air (`.strata` v1.1 files, offered through
-  `terminal/data/ling32-sources.json`, with the per-rank byte table
-  `terminal/data/ling32-ranks.json` that `strata_control/ling32_fit.py`
-  resolves from the install root; the ebuild installs both). Its engine is the
-  separate component `strata-ling32` (`STRATA_BUILD_LING32`, CUDA-only, OFF),
-  which the ebuild does not build, so a Ling launch reports that its engine is
-  not installed — the same situation as Hy4-Flash and Inkling-2-Mini. 0.2.25
-  also adds `terminal/data/experimental-speed-projection/` (a control-vector
-  GGUF that `setup.py` reads from the install root as `ESP_VECTOR`), which the
-  ebuild installs as well; `terminal/data/quant_quality/` serves only the
-  uninstalled `tools/quant_quality.py` and stays out. The vendored ggml pin is
-  still unchanged.
+  `-DSTRATA_BUILD_HY4_FLASH=ON`. That option is CUDA-only; upstream's own
+  release script (`tools/packaging/build_cuda_linux.sh`) enables it, and the
+  ebuild does the same when USE `hy4` and `cuda` are both on. 0.2.24 also adds
+  `STRATA_BUILD_SPLIT` (OFF, the sFNX split engine), which the ebuild leaves
+  off. The vendored ggml pin is unchanged
+  (`3cf03257f219afbe7334045ff7c6a06ac68c627d`).
+- 0.2.25 also adds `terminal/data/experimental-speed-projection/` (a
+  control-vector GGUF that `setup.py` reads from the install root as
+  `ESP_VECTOR`), which the ebuild installs; `terminal/data/quant_quality/`
+  serves only the uninstalled `tools/quant_quality.py` and stays out.
 - Since 0.2.25 `tools/packaging/package_engine.py` (via `elf_check.py`)
   refuses a binary whose RUNPATH names a build-machine folder such as the CUDA
   toolkit's. The ebuild therefore configures the engine with
@@ -203,14 +222,7 @@ explicitly requires otherwise.
   pass; the vision project sets `$ORIGIN` itself. Do not drop them: without
   them the install phase dies with "a program or library looks for libraries
   in a folder of the build machine".
-- 0.2.26 lists Qwen4-35B-A3B (`qwen4_moe`, `.strata` v1.2 Compact/Balanced/
-  Ultra builds plus PLE table, MTP, Vision and Loop files, offered through
-  `terminal/data/qwen4-sources.json`, which the ebuild installs). Its engine is
-  the shape-engine component `strata-q4-lite` (`engine/src/q4lite`), which
-  `engine/CMakeLists.txt` does not build at all — upstream compiles it with its
-  own scripts — so the terminal offers the family but reports that its engine
-  is not installed, like Hy4-Flash, Inkling-2-Mini and Ling-3.2-Air. 0.2.26
-  also adds `zstandard` to the terminal's requirements
+- 0.2.26 adds `zstandard` to the terminal's requirements
   (`strata_control/strata_manifest.py` reads zstd-compressed `.strata`
   manifests), which the ebuild carries in the `terminal` RDEPEND. The vendored
   ggml pin is still unchanged.

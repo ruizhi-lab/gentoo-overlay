@@ -96,37 +96,31 @@ Another model, including a different Qwen3.8 size such as Qwen3.8-27B
     this model type is not supported by the Strata engine (add it as a
     Custom model API with llama-server instead)
 
-Since 0.2.18 the catalogue also lists Tencent Hy4-Flash (32 GB or more of RAM;
-its files are .strata rather than GGUF). Upstream ships that model's engine as a
-separate program, the component strata-hy4, which this package does not build:
-only the Qwen3.8-Flash-Next engine is installed here, so a Hy4-Flash launch
-reports that its engine is not installed, and `strata update` refuses to fetch
-it because Portage owns the component folder.
+The catalogue lists further model families whose engines are separate programs,
+the shape components (strata_control/shape_engine.py). This package builds them
+all, each behind its own USE flag (all on by default), and installs them under
+/usr/lib/strata/components/shapes/<shape>/, where the terminal finds them:
 
-Since 0.2.20 the catalogue also lists Thinking Machines Inkling-2-Mini, as
-native .strata v1.1 builds or Unsloth GGUFs. Its engine is the separate upstream
-component strata-inkling, which this package also does not build, so an
-Inkling-2-Mini launch reports that its engine is not installed in the same way.
+    hy4      Tencent Hy4-Flash (.strata, 32 GB or more of RAM): the component
+             strata-hy4 (shape hy4, engine/src/hy4flash). On CUDA the main
+             engine is additionally built with STRATA_BUILD_HY4_FLASH, as in
+             upstream's own release build, so the Hy4-Flash GGUF builds
+             (SQ-64/SQ-96/SQ-128) run inside the main engine too.
+    inkling  Thinking Machines Inkling-2-Mini (.strata v1.1 or Unsloth GGUFs):
+             the component strata-inkling (shape inkling2, engine/src/inkling2).
+    ling32   Ling-3.2-Air (.strata v1.1): the component strata-ling32
+             (shape ling32, the standalone project engine/src/ling32).
+    qwen4    Qwen4-35B-A3B (Compact/Balanced/Ultra .strata v1.2, plus a PLE
+             n-gram table GGUF, an MTP sidecar, a Vision shard and a Loop
+             file): the component strata-q4-lite (shape q4_lite) with its two
+             programs, the main engine rebuilt at the q4_lite geometry (the
+             Unsloth GGUF build) and the standalone host of engine/src/q4lite
+             (the .strata tiers).
 
-Since 0.2.24 the catalogue offers Tencent Hy4-Flash a second time, as GGUF
-builds (SQ-64, SQ-96 and SQ-128) that run inside the main engine rather than
-in a separate component. Upstream compiles that support only with
--DSTRATA_BUILD_HY4_FLASH=ON, a CUDA-only option that is off by default "until
-its gates pass"; this package keeps the default, so a Hy4-Flash GGUF launch
-reports that the installed engine has no Hy4-Flash (GGUF) support.
-
-Since 0.2.25 the catalogue also lists Ling-3.2-Air, whose model files are
-.strata v1.1 rather than GGUF. Its engine is the separate upstream component
-strata-ling32 (STRATA_BUILD_LING32, CUDA-only, off by default), which this
-package does not build, so a Ling-3.2-Air launch reports that its engine is
-not installed, in the same way as Hy4-Flash and Inkling-2-Mini.
-
-Since 0.2.26 the catalogue also lists Qwen4-35B-A3B (Compact, Balanced and
-Ultra .strata v1.2 builds with a PLE n-gram table GGUF, an MTP sidecar, a
-Vision shard and a Loop file). Its engine is the separate upstream component
-strata-q4-lite, which engine/CMakeLists.txt does not build at all (upstream
-compiles it with its own scripts), so this package does not ship it and a
-Qwen4-35B-A3B launch reports that its engine is not installed.
+`strata update` refuses to fetch or replace them because Portage owns the
+component folder; upgrades come with the package. With one of the flags off the
+terminal still lists the family, but starting it reports that its engine is not
+installed.
 
 For other models, a llama.cpp package is the tool - sci-misc/llama-cpp from
 guru, or sci-misc/prism-llama-cpp from this overlay: Strata's own kernels are

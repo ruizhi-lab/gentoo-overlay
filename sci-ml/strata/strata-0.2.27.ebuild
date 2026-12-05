@@ -36,7 +36,10 @@ SLOT="0"
 # ~arm64 (the DGX Spark builds) is left out until someone has merged this there: the engine, the
 # reader and the component platform key are all in place, but nothing has run it on that hardware.
 KEYWORDS="~amd64"
-IUSE="+cuda hip +terminal +vision"
+# hy4, inkling, ling32 and qwen4 build the shape engines of the model families the terminal's
+# catalogue offers beside the two Qwen families (components strata-hy4, strata-inkling,
+# strata-ling32 and strata-q4-lite under <components>/shapes/).
+IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4"
 REQUIRED_USE="
 	?? ( cuda hip )
 	hip? ( ${ROCM_REQUIRED_USE} )
@@ -49,6 +52,8 @@ RESTRICT="strip"
 # The engine links its GPU libraries at run time, so the toolkit and the ROCm stack stay in RDEPEND;
 # only their headers are a build-time need.
 CUDA_DEP="dev-util/nvidia-cuda-toolkit"
+# hy4 pulls in app-arch/zstd because strata-hy4 links the system zstd; the other component
+# programs (ling32, q4lite, inkling2) link the vendored decoder instead.
 CDEPEND="
 	cuda? (
 		${CUDA_DEP}:=
@@ -62,6 +67,7 @@ CDEPEND="
 		sci-libs/hipBLASLt[${ROCM_USEDEP}]
 		sci-libs/rocBLAS[${ROCM_USEDEP}]
 	)
+	hy4? ( app-arch/zstd )
 	terminal? (
 		$(python_gen_cond_dep '
 			dev-python/jinja2[${PYTHON_USEDEP}]
@@ -188,19 +194,22 @@ src_configure() {
 	)
 	# 0.2.16 keeps ggml in engine/third_party/strata-ggml and gives the reader no llama.cpp at all, so
 	# -DSTRATA_GGML_DIR is left unset: it is the override for a llama.cpp checkout, not a requirement.
-	# 0.2.20 adds the Inkling-2-Mini shape engine under engine/src/inkling2 and a strata-inkling target that is ON
-	# by default, plus an opt-in strata-hy4 target (STRATA_BUILD_HY4, OFF). Both are the programs of upstream's
-	# separate shape components (strata-inkling and strata-hy4), not the Strata engine: src_compile builds only the
-	# strata target, so neither is installed. That binary runs both Flash-Next and Qwen3.6, selecting the latter's
-	# engine path from the GGUF architecture, so the separate strata-q36 wrapper is not needed in the component.
-	# 0.2.24 adds STRATA_BUILD_HY4_FLASH (the Hy4-Flash GGUF engine, CUDA-only, opt-in "until its gates pass") and
-	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF); both stay at their defaults here, so a Hy4-Flash GGUF
-	# launch reports that this engine was built without Hy4-Flash support.
-	# 0.2.25 adds STRATA_BUILD_LING32 (the Ling-3.2-Air .strata engine, CUDA-only, OFF): another separate
-	# component program (strata-ling32), not built here either.
-	# 0.2.26 adds the Qwen4-35B-A3B family (engine/src/q4lite, component strata-q4-lite), which
-	# engine/CMakeLists.txt does not build at all (upstream compiles it with its own scripts), so the
-	# terminal offers it but reports that its engine is not installed, like the families above.
+	# The strata binary runs both Flash-Next and Qwen3.6, selecting the latter's engine path from the
+	# GGUF architecture, so the separate strata-q36 wrapper is not needed in the component.
+	#
+	# The other model families run on shape engines, separate programs packaged as their own components
+	# under components/shapes/<shape>/ (strata_control/shape_engine.py):
+	#   hy4     -> strata-hy4     (engine/src/hy4flash, target behind STRATA_BUILD_HY4, CUDA or HIP)
+	#   inkling -> strata-inkling (engine/src/inkling2, target ON by default, CUDA or HIP)
+	#   ling32  -> strata-ling32  (engine/src/ling32, its own CMake project, CUDA or HIP)
+	#   qwen4   -> strata-q4-lite (TWO programs: the main engine rebuilt at the q4_lite geometry for the
+	#              GGUF build, plus the standalone host of engine/src/q4lite for the .strata tiers)
+	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) stays off.
+	mycmakeargs+=(
+		-DSTRATA_BUILD_HY4=$(usex hy4)
+		-DSTRATA_BUILD_INKLING=$(usex inkling)
+		-DSTRATA_BUILD_INKLING2=$(usex inkling)
+	)
 
 	if use hip; then
 		# cmake/hip_backend.cmake refuses every architecture it does not know, so the list comes from
@@ -220,6 +229,9 @@ src_configure() {
 			# upstream's release default: no llama.cpp MMQ prompt kernels, Strata's own instead
 			# (-DSTRATA_MMQ and -DSTRATA_PREFILL_MMQ left the tree in 0.2.16, with llama.cpp's ggml-cuda)
 			-DCMAKE_CUDA_ARCHITECTURES="$(cuda_architectures)"
+			# the Hy4-Flash GGUF builds (SQ-64/SQ-96/SQ-128) run inside the main engine with this;
+			# upstream's own release script (tools/packaging/build_cuda_linux.sh) turns it on
+			-DSTRATA_BUILD_HY4_FLASH=$(usex hy4)
 		)
 		local -x CUDAHOSTCXX="$(cuda_gccdir)"
 		# nvcc's host compiler is the newest GCC that CUDA supports, which can be older than the
@@ -247,7 +259,46 @@ src_configure() {
 		done
 	fi
 
+	# compile_qwen4() reconfigures the same project at the q4_lite geometry; it must get exactly
+	# these arguments, so they are kept for it.
+	STRATA_ENGINE_CMAKE_ARGS=( "${mycmakeargs[@]}" )
+
 	cmake_src_configure
+}
+
+# The plain architecture numbers of the CUDA build ("120" from "120-real"), as the standalone
+# component projects (ling32, q4lite) take them.
+cuda_arch_numbers() {
+	local arch norm out=""
+	for arch in ${package_archs[*]//sm_/}; do
+		out+="${out:+;}${arch}"
+	done
+	echo "${out}"
+}
+
+# A direct configure+build of one of the standalone component projects (ling32, q4lite) or of the
+# engine at another geometry, the way upstream's packaging scripts do it: cmake_src_configure() would
+# reuse BUILD_DIR, so these are invoked directly with the same compiler setup as the engine build.
+component_cmake_build() {
+	local src="$1" build="$2" target="$3"
+	shift 3
+
+	local -x CMAKE_BUILD_TYPE=Release
+	if use cuda; then
+		local -x CUDAHOSTCXX="$(cuda_gccdir)"
+		# the same GCC as the engine (see src_configure)
+		local -x CC="${CUDAHOSTCXX}/gcc" CXX="${CUDAHOSTCXX}/g++"
+		cuda_add_sandbox
+		addpredict "/dev/char/"
+	else
+		export ROCM_TARGET_LST="${T}/rocm-targets-${target}.lst"
+		printf '%s\n' "${AMDGPU_TARGETS[@]}" > "${ROCM_TARGET_LST}" || die
+		rocm_add_sandbox
+	fi
+
+	cmake -S "${src}" -B "${build}" -G Ninja "$@" || die "configuring ${target} failed"
+	cmake --build "${build}" --target "${target}" -j "$(makeopts_jobs)" \
+		|| die "building ${target} failed"
 }
 
 # The picture reader, terminal/tools/vision/strata-vision: its own CMake project. Up to 0.2.15 it
@@ -321,11 +372,71 @@ compile_vision() {
 	fi
 }
 
+# The Ling-3.2-Air engine, engine/src/ling32: a standalone CMake project (STRATA_BUILD_LING32 only
+# add_subdirectory()s it). Mirrors upstream's tools/packaging/ling32/build_linux.sh: vendored zstd (a
+# release package must not need libzstd.so.1), $ORIGIN RPATH, and for CUDA the engine's architectures
+# as -real plus the last one as -virtual PTX.
+compile_ling32() {
+	local -a args=(
+		-DCMAKE_BUILD_TYPE=Release
+		-DLING32_VENDORED_ZSTD=ON
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+		-DCMAKE_SKIP_BUILD_RPATH=OFF
+		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
+	)
+	if use cuda; then
+		local archs last
+		archs=$(cuda_architectures)
+		last=$(cuda_arch_numbers); last=${last##*;}
+		args+=( -DLING32_CUDA=ON "-DLING32_CUDA_ARCH=${archs};${last}-virtual" )
+	else
+		args+=( -DLING32_HIP=ON "-DLING32_HIP_ARCH=$(get_amdgpu_flags)" )
+	fi
+	component_cmake_build "${ENGINE_S}/src/ling32" "${WORKDIR}/ling32_build" strata-ling32 "${args[@]}"
+}
+
+# The Qwen4-35B-A3B component holds two programs (strata_control/qwen4_family.py):
+#   strata          the main engine rebuilt at the q4_lite geometry, for the Unsloth GGUF build
+#   strata-q4-lite  the standalone host of the .strata Compact/Balanced/Ultra tiers
+# engine/CMakeLists.txt builds neither at the q4_lite geometry nor the host, so both come from their
+# own configure runs, mirroring tools/packaging/build_cuda_linux.sh's SHAPE=q4_lite path.
+compile_qwen4() {
+	local rpath=(
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+		-DCMAKE_SKIP_BUILD_RPATH=OFF
+		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
+	)
+
+	# the GGUF engine: the same project and arguments as the main build, at the q4_lite geometry
+	component_cmake_build "${ENGINE_S}" "${WORKDIR}/q4lite_engine_build" strata \
+		"${STRATA_ENGINE_CMAKE_ARGS[@]}" "${rpath[@]}" -DSTRATA_GEOMETRY=q4_lite
+
+	# the .strata host: its own project; it takes plain architecture numbers
+	local -a args=(
+		-DCMAKE_BUILD_TYPE=Release
+		-DQ4LITE_VENDORED_ZSTD=ON
+		"${rpath[@]}"
+	)
+	if use cuda; then
+		args+=( "-DQ4LITE_CUDA_ARCH=$(cuda_arch_numbers)" )
+	else
+		args+=( -DQ4LITE_HIP=ON "-DQ4LITE_HIP_ARCH=$(get_amdgpu_flags)" )
+	fi
+	component_cmake_build "${ENGINE_S}/src/q4lite" "${WORKDIR}/q4lite_host_build" strata-q4-lite "${args[@]}"
+}
+
 src_compile() {
 	# The default target also carries the parity and benchmark programs the terminal never starts.
 	# Up to 0.2.15 the HIP backend split its engine into strata plus strata-device; 0.2.16 links it into
 	# one strata binary for both backends, so a second target would no longer exist.
 	cmake_build strata
+
+	# the shape engines that are targets of the main project
+	use hy4 && cmake_build strata-hy4
+	use inkling && cmake_build strata-inkling
+
+	use ling32 && compile_ling32
+	use qwen4 && compile_qwen4
 
 	use vision && compile_vision
 }
@@ -335,26 +446,30 @@ src_compile() {
 # architecture list, the oldest driver, the build id). Strata resolves and verifies it at every start,
 # so the packaging helper upstream ships is what builds it, and this ebuild only has to name the
 # libraries that come from the GPU driver or the ROCm packages instead of being bundled.
+#
+# package_engine <shape|-> <stage> <arches...>
+# The main engine ("-") goes to components/engine/; a shape engine goes to
+# components/shapes/<shape>/engine/ with "shape" in its manifest, which is where
+# strata_control/shape_engine.py looks for it (a shape package never replaces the Strata engine).
 package_engine() {
+	local shape="$1" stage="$2"
+	shift 2
 	local -a arches=( "$@" )
-	local backend stage arch_json
+	local backend arch_json out
 	backend=$(usex hip hip cuda)
-	stage="${T}/engine-stage"
 
-	mkdir -p "${stage}" || die
-	cp "${BUILD_DIR}/strata" "${stage}/" || die
+	if [[ ${shape} == - ]]; then
+		out="${ED}/usr/lib/${PN}/components/engine"
+	else
+		out="${ED}/usr/lib/${PN}/components/shapes/${shape}/engine"
+	fi
 
-	# The reader, if any, and the architectures it was built for: package_engine.py refuses a CUDA package
-	# whose reader does not cover the engine's architectures, so BUILD.json records vision_archs.
+	# The reader, if staged, and the architectures it was built for: package_engine.py refuses a CUDA
+	# package whose reader does not cover the engine's architectures, so BUILD.json records
+	# vision_archs. Only the main engine and the q4_lite shape carry a reader: the custom shape runners
+	# (hy4, inkling2, ling32) read pictures inside their own program.
 	local vision_json=""
-	if use vision; then
-		if use hip; then
-			# the HIP project names its single target strata-vision-hip; the CPU reader is the second run
-			cp "${WORKDIR}/vision_build/bin/strata-vision-hip" "${stage}/" || die
-			cp "${WORKDIR}/vision_build_cpu/bin/strata-vision" "${stage}/" || die
-		else
-			cp "${WORKDIR}/vision_build/bin/strata-vision" "${stage}/" || die
-		fi
+	if [[ -f ${stage}/strata-vision ]]; then
 		vision_json=", \"vision_archs\": \"$(printf '%s;' "${arches[@]}" | sed 's/;$//')\""
 	fi
 
@@ -378,6 +493,14 @@ package_engine() {
 				allow+=( --allow-lib "${lib}" ) ;;
 			libcudart.so.*|libcublas.so.*|libcublasLt.so.*|libcufft.so.*|libcurand.so.*|libcusparse.so.*|libcusolver.so.*|libnvrtc.so.*|libnvJitLink.so.*)
 				allow+=( --allow-lib "${lib}" ) ;;
+			# strata-hy4 links the system zstd (app-arch/zstd); ling32, q4lite and inkling2 use the
+			# vendored decoder instead
+			libzstd.so.*)
+				allow+=( --allow-lib "${lib}" ) ;;
+			# strata-inkling is built with -fopenmp; libgomp is part of the GCC runtime every
+			# Gentoo system has (upstream bundles it with collect_libs.py instead)
+			libgomp.so.*)
+				allow+=( --allow-lib "${lib}" ) ;;
 		esac
 	done < <(
 		for bin in "${stage}"/*; do
@@ -392,13 +515,14 @@ package_engine() {
 		archargs+=( --arch "${arch}" )
 	done
 
-	# A HIP package must record which hipBLASLt it was built against: the terminal matches its tuning
-	# tables on that number and refuses a package without it. Upstream reads
+	# A HIP package of the main engine or of the q4_lite shape must record which hipBLASLt it was built
+	# against: the terminal matches its tuning tables on that number and refuses a package without it
+	# (package_engine.py checks this for every shape that is not a custom runner). Upstream reads
 	# <rocm>/include/hipblaslt/hipblaslt-version.h, but hipBLASLt installs the header flat as
 	# <prefix>/include/hipblaslt-version.h, so the number is taken from there and passed as --version.
 	# The tables themselves come from tools/hip in the source tree; an architecture without one for
 	# this version keeps plain hipBLAS, which stage_tuning.py reports.
-	if use hip; then
+	if use hip && [[ ${shape} == - || ${shape} == q4_lite ]]; then
 		local hdr="${ESYSROOT}/usr/include/hipblaslt-version.h"
 		[[ -f ${hdr} ]] || die "hipBLASLt headers are missing (${hdr}); sci-libs/hipBLASLt is a dependency"
 
@@ -428,14 +552,34 @@ package_engine() {
 	# strata-vision, so --no-picture-reader is not needed either way.
 	# The packaging helpers stay at the top level (tools/packaging/) while the terminal's modules moved to
 	# terminal/tools/, so the two paths in this function deliberately differ.
+	local -a shapeargs=()
+	if [[ ${shape} != - ]]; then
+		shapeargs+=( --shape "${shape}" )
+		# the q4_lite component's second program (the standalone .strata host) is not the entrypoint,
+		# so it has to be named explicitly (upstream's build_cuda_linux.sh does the same)
+		[[ ${shape} == q4_lite ]] && shapeargs+=( --include strata-q4-lite )
+	fi
 	python3 -I "${S}/tools/packaging/package_engine.py" \
 		--src "${stage}" \
 		--backend "${backend}" \
 		--version "$(engine_version)" \
 		--platform "$(engine_platform)" \
-		--out "${ED}/usr/lib/${PN}/components/engine" \
+		--out "${out}" \
 		--build-id "gentoo-${PF}" \
-		"${archargs[@]}" "${allow[@]}" || die
+		"${shapeargs[@]}" "${archargs[@]}" "${allow[@]}" || die
+}
+
+# Stage the picture reader into a component's stage folder, when it was built.
+stage_vision() {
+	local stage="$1"
+	use vision || return 0
+	if use hip; then
+		# the HIP project names its single target strata-vision-hip; the CPU reader is the second run
+		cp "${WORKDIR}/vision_build/bin/strata-vision-hip" "${stage}/" || die
+		cp "${WORKDIR}/vision_build_cpu/bin/strata-vision" "${stage}/" || die
+	else
+		cp "${WORKDIR}/vision_build/bin/strata-vision" "${stage}/" || die
+	fi
 }
 
 install_terminal() {
@@ -515,7 +659,43 @@ install_terminal() {
 src_install() {
 	# package_archs was filled in src_configure from the same list the engine and the reader were
 	# built with, so BUILD.json's archs and vision_archs describe what was compiled, not a guess.
-	package_engine "${package_archs[@]}"
+	local stage="${T}/engine-stage"
+	mkdir -p "${stage}" || die
+	cp "${BUILD_DIR}/strata" "${stage}/" || die
+	stage_vision "${stage}"
+	package_engine - "${stage}" "${package_archs[@]}"
+
+	# The shape engines of the other model families, each its own component under
+	# components/shapes/<shape>/ (strata_control/shape_engine.py resolves them there). The custom
+	# runners carry no reader; q4_lite carries the same reader as the main engine plus its standalone
+	# .strata host.
+	if use hy4; then
+		stage="${T}/hy4-stage"
+		mkdir -p "${stage}" || die
+		cp "${BUILD_DIR}/strata-hy4" "${stage}/" || die
+		package_engine hy4 "${stage}" "${package_archs[@]}"
+	fi
+	if use inkling; then
+		stage="${T}/inkling-stage"
+		mkdir -p "${stage}" || die
+		# the target lives in the src/inkling2 subdirectory of the build tree
+		cp "${BUILD_DIR}/src/inkling2/strata-inkling" "${stage}/" || die
+		package_engine inkling2 "${stage}" "${package_archs[@]}"
+	fi
+	if use ling32; then
+		stage="${T}/ling32-stage"
+		mkdir -p "${stage}" || die
+		cp "${WORKDIR}/ling32_build/strata-ling32" "${stage}/" || die
+		package_engine ling32 "${stage}" "${package_archs[@]}"
+	fi
+	if use qwen4; then
+		stage="${T}/q4lite-stage"
+		mkdir -p "${stage}" || die
+		cp "${WORKDIR}/q4lite_engine_build/strata" "${stage}/" || die
+		cp "${WORKDIR}/q4lite_host_build/strata-q4-lite" "${stage}/" || die
+		stage_vision "${stage}"
+		package_engine q4_lite "${stage}" "${package_archs[@]}"
+	fi
 
 	use terminal && install_terminal
 
@@ -539,24 +719,35 @@ pkg_postinst() {
 	elog "unsupported GGUF files, naming llama-server instead. Use"
 	elog "sci-misc/prism-llama-cpp for models of another family or size."
 	if use terminal; then
-		elog
-		elog "The model list also shows Tencent Hy4-Flash and Thinking Machines Inkling-2-Mini,"
-		elog "which need their own engine programs (upstream's separate components strata-hy4"
-		elog "and strata-inkling). This package does not build them, so starting either model"
-		elog "reports that its engine is not installed."
-		elog
-		elog "Since 0.2.24 the list also offers Hy4-Flash as GGUF (SQ-64/SQ-96/SQ-128), which"
-		elog "runs inside the main engine only when it is built with the opt-in"
-		elog "STRATA_BUILD_HY4_FLASH (CUDA-only, off here), so it reports that this engine"
-		elog "has no Hy4-Flash (GGUF) support."
-		elog
-		elog "Since 0.2.25 the list also shows Ling-3.2-Air (.strata files), whose engine is"
-		elog "upstream's separate component strata-ling32 (STRATA_BUILD_LING32, CUDA-only,"
-		elog "off here), so starting it reports that its engine is not installed."
-		elog
-		elog "Since 0.2.26 the list also shows Qwen4-35B-A3B (.strata files), whose engine is"
-		elog "upstream's separate component strata-q4-lite, which this package does not"
-		elog "build either, so starting it reports that its engine is not installed."
+		local -a families=()
+		use hy4 && families+=( "Tencent Hy4-Flash (strata-hy4)" )
+		use inkling && families+=( "Thinking Machines Inkling-2-Mini (strata-inkling)" )
+		use ling32 && families+=( "Ling-3.2-Air (strata-ling32)" )
+		use qwen4 && families+=( "Qwen4-35B-A3B (strata-q4-lite)" )
+		if [[ ${families[@]} ]]; then
+			elog
+			elog "The model list also shows families whose engines are separate components,"
+			elog "installed here as shape components under /usr/lib/${PN}/components/shapes:"
+			local family
+			for family in "${families[@]}"; do
+				elog "  ${family}"
+			done
+		fi
+		if use hy4 && use cuda; then
+			elog
+			elog "The main engine also carries the Hy4-Flash GGUF support (SQ-64/SQ-96/SQ-128),"
+			elog "which upstream's own release build enables (STRATA_BUILD_HY4_FLASH)."
+		fi
+		local -a missing=()
+		use hy4 || missing+=( hy4 )
+		use inkling || missing+=( inkling )
+		use ling32 || missing+=( ling32 )
+		use qwen4 || missing+=( qwen4 )
+		if [[ ${missing[@]} ]]; then
+			elog
+			ewarn "USE flags disabled: ${missing[*]} - the terminal still lists those model"
+			ewarn "families, but starting one reports that its engine is not installed."
+		fi
 	fi
 	elog
 	elog "The engine is a system component under /usr/lib/${PN}/components,"

@@ -15,13 +15,13 @@
 		The engine built here runs Qwen3.8-Flash-Next in several GSQ-RCO, Q2_0 and
 		UD quantizations, and Qwen3.6-35B-A3B in Unsloth's UD-Q4_K_XL, UD-Q6_K_XL
 		and Q8_0 GGUFs. The terminal refuses unsupported GGUF files, including other
-		Qwen3.8 sizes. The catalogue also lists
-		Tencent Hy4-Flash, Thinking Machines Inkling-2-Mini, Ling-3.2-Air and
-		Qwen4-35B-A3B, whose model files the terminal can prepare, but each engine
-		is a separate upstream component (strata-hy4, strata-inkling,
-		strata-ling32 and strata-q4-lite) that this package does not build, and the
-		Hy4-Flash GGUF builds the catalogue has offered since 0.2.24 need an
-		opt-in engine option (STRATA_BUILD_HY4_FLASH, CUDA-only) that is off here.
+		Qwen3.8 sizes. The catalogue's other families run on their own engine
+		programs, the shape components, which this package builds and installs
+		under the components folder (each behind its own USE flag): Tencent
+		Hy4-Flash (strata-hy4, plus the Hy4-Flash GGUF support in the main engine
+		on CUDA), Thinking Machines Inkling-2-Mini (strata-inkling), Ling-3.2-Air
+		(strata-ling32) and Qwen4-35B-A3B (strata-q4-lite, with the q4_lite
+		geometry engine for the GGUF build and the standalone .strata host).
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.
@@ -31,6 +31,10 @@
 		<flag name="hip">Build the engine for AMD GPUs with the ROCm HIP toolchain</flag>
 		<flag name="terminal">Install the strata terminal and API server, which need the Python dependencies; without it only the engine component is installed</flag>
 		<flag name="vision">Build the picture reader (strata-vision) from tools/vision, so a prompt can carry images; without it the engine answers text only</flag>
+		<flag name="hy4">Build the Tencent Hy4-Flash shape engine (component strata-hy4) and, on CUDA, the Hy4-Flash GGUF support of the main engine</flag>
+		<flag name="inkling">Build the Thinking Machines Inkling-2-Mini shape engine (component strata-inkling)</flag>
+		<flag name="ling32">Build the Ling-3.2-Air shape engine (component strata-ling32)</flag>
+		<flag name="qwen4">Build the Qwen4-35B-A3B shape engine (component strata-q4-lite: the q4_lite geometry engine and the standalone .strata host)</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">Niko1221/Strata</remote-id>
