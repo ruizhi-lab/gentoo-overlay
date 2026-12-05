@@ -203,6 +203,17 @@ explicitly requires otherwise.
   pass; the vision project sets `$ORIGIN` itself. Do not drop them: without
   them the install phase dies with "a program or library looks for libraries
   in a folder of the build machine".
+- 0.2.26 lists Qwen4-35B-A3B (`qwen4_moe`, `.strata` v1.2 Compact/Balanced/
+  Ultra builds plus PLE table, MTP, Vision and Loop files, offered through
+  `terminal/data/qwen4-sources.json`, which the ebuild installs). Its engine is
+  the shape-engine component `strata-q4-lite` (`engine/src/q4lite`), which
+  `engine/CMakeLists.txt` does not build at all — upstream compiles it with its
+  own scripts — so the terminal offers the family but reports that its engine
+  is not installed, like Hy4-Flash, Inkling-2-Mini and Ling-3.2-Air. 0.2.26
+  also adds `zstandard` to the terminal's requirements
+  (`strata_control/strata_manifest.py` reads zstd-compressed `.strata`
+  manifests), which the ebuild carries in the `terminal` RDEPEND. The vendored
+  ggml pin is still unchanged.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

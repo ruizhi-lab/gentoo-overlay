@@ -75,6 +75,7 @@ CDEPEND="
 			dev-python/textual[${PYTHON_USEDEP}]
 			dev-python/tqdm[${PYTHON_USEDEP}]
 			>=dev-python/truststore-0.10[${PYTHON_USEDEP}]
+			dev-python/zstandard[${PYTHON_USEDEP}]
 		')
 	)
 "
@@ -197,6 +198,9 @@ src_configure() {
 	# launch reports that this engine was built without Hy4-Flash support.
 	# 0.2.25 adds STRATA_BUILD_LING32 (the Ling-3.2-Air .strata engine, CUDA-only, OFF): another separate
 	# component program (strata-ling32), not built here either.
+	# 0.2.26 adds the Qwen4-35B-A3B family (engine/src/q4lite, component strata-q4-lite), which
+	# engine/CMakeLists.txt does not build at all (upstream compiles it with its own scripts), so the
+	# terminal offers it but reports that its engine is not installed, like the families above.
 
 	if use hip; then
 		# cmake/hip_backend.cmake refuses every architecture it does not know, so the list comes from
@@ -461,13 +465,14 @@ install_terminal() {
 	doins ref/load.py
 
 	insinto "${root}/data"
-	# hy4-sources.json (0.2.18), inkling-sources.json (0.2.20) and ling32-sources.json (0.2.25) carry the
-	# download bases that strata_control/hy4_family.py, inkling_family.py and ling32_family.py read: without
-	# them those families offer only model files that are already on disk. ling32-ranks.json (0.2.25) is the
-	# per-rank byte table ling32_fit.py plans with. draft_vocab_arabic.bin (0.2.20) is one of the drafter
-	# vocabularies that strata_control/drafting.py selects by the computer's language.
+	# hy4-sources.json (0.2.18), inkling-sources.json (0.2.20), ling32-sources.json (0.2.25) and
+	# qwen4-sources.json (0.2.26) carry the download bases that strata_control/hy4_family.py,
+	# inkling_family.py, ling32_family.py and qwen4_family.py read: without them those families offer only
+	# model files that are already on disk. ling32-ranks.json (0.2.25) is the per-rank byte table
+	# ling32_fit.py plans with. draft_vocab_arabic.bin (0.2.20) is one of the drafter vocabularies that
+	# strata_control/drafting.py selects by the computer's language.
 	doins data/gguf_fingerprints.json data/hy4-sources.json data/inkling-sources.json \
-		data/ling32-sources.json data/ling32-ranks.json \
+		data/ling32-sources.json data/ling32-ranks.json data/qwen4-sources.json \
 		data/draft_vocab.bin data/draft_vocab_arabic.bin data/draft_vocab_cyrillic.bin \
 		data/draft_vocab_en.bin data/draft_vocab_fr.bin data/draft_vocab_latin.bin \
 		data/expert-profile.bin data/expert-profile-coder.bin
@@ -548,6 +553,10 @@ pkg_postinst() {
 		elog "Since 0.2.25 the list also shows Ling-3.2-Air (.strata files), whose engine is"
 		elog "upstream's separate component strata-ling32 (STRATA_BUILD_LING32, CUDA-only,"
 		elog "off here), so starting it reports that its engine is not installed."
+		elog
+		elog "Since 0.2.26 the list also shows Qwen4-35B-A3B (.strata files), whose engine is"
+		elog "upstream's separate component strata-q4-lite, which this package does not"
+		elog "build either, so starting it reports that its engine is not installed."
 	fi
 	elog
 	elog "The engine is a system component under /usr/lib/${PN}/components,"
