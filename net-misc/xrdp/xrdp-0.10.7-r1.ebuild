@@ -15,6 +15,8 @@ KEYWORDS="~amd64"
 IUSE="fuse imlib ipv6 jpeg mp3 opus +pam systemd x264"
 
 RDEPEND="
+	acct-group/xrdp
+	acct-user/xrdp
 	dev-libs/openssl:0=
 	x11-libs/libX11
 	x11-libs/libXfixes
@@ -73,6 +75,12 @@ src_install() {
 		newinitd "${FILESDIR}/xrdp.initd" xrdp || die
 		newinitd "${FILESDIR}/xrdp-sesman.initd" xrdp-sesman || die
 	fi
+
+	# The xrdp daemon drops privileges to the xrdp user once started as
+	# root (see runtime_user and runtime_group in xrdp.ini), so it needs to
+	# be able to read the TLS certificate/private key and the RDP RSA keys.
+	fowners root:xrdp /etc/xrdp/cert.pem /etc/xrdp/key.pem /etc/xrdp/rsakeys.ini
+	fperms 0640 /etc/xrdp/cert.pem /etc/xrdp/key.pem /etc/xrdp/rsakeys.ini
 }
 
 pkg_postinst() {
