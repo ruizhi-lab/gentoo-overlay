@@ -3,7 +3,7 @@
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{12..14} )
+PYTHON_COMPAT=( python3_{13..14} )
 inherit python-single-r1
 
 DESCRIPTION="Modular diffusion model GUI, API and backend with a graph/nodes interface"
@@ -19,11 +19,11 @@ REQUIRED_USE="${PYTHON_REQUIRED_USE} ?? ( cuda rocm )"
 
 RDEPEND="
 	${PYTHON_DEPS}
-	~dev-python/comfyui-embedded-docs-0.5.18[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-frontend-package-1.59.15[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-workflow-templates-0.11.123[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfy-aimdo-0.6.0[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfy-kitchen-0.2.42[cuda?,rocm?,${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-embedded-docs-0.5.19[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-frontend-package-1.61.13[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-workflow-templates-0.11.130[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfy-aimdo-0.6.2[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfy-kitchen-0.2.43[cuda?,rocm?,${PYTHON_SINGLE_USEDEP}]
 	$(python_gen_cond_dep '
 		>=sci-ml/tokenizers-0.13.3[${PYTHON_USEDEP}]
 	')
@@ -32,7 +32,7 @@ RDEPEND="
 	$(python_gen_cond_dep '
 		dev-python/alembic[${PYTHON_USEDEP}]
 		>=dev-python/aiohttp-3.11.8[${PYTHON_USEDEP}]
-		>=dev-python/av-17.0.0[${PYTHON_USEDEP}]
+		>=dev-python/av-17.1.0[${PYTHON_USEDEP}]
 		sci-ml/einops[${PYTHON_USEDEP}]
 		>=dev-python/numpy-1.25.0[${PYTHON_USEDEP}]
 		dev-python/psutil[${PYTHON_USEDEP}]

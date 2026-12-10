@@ -17,15 +17,15 @@ SLOT="0"
 KEYWORDS="~amd64"
 
 RDEPEND="
-	~dev-python/comfyui-workflow-templates-core-0.3.413[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-workflow-templates-json-0.1.148[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-workflow-templates-core-0.3.420[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-workflow-templates-json-0.1.155[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-workflow-templates-media-api-0.3.84[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-workflow-templates-media-video-0.3.101[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-workflow-templates-media-image-0.3.160[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-workflow-templates-media-other-0.3.229[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-workflow-templates-media-assets-one-0.1.48[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-workflow-templates-media-assets-two-0.1.36[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-workflow-templates-media-assets-three-0.1.6[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-workflow-templates-media-assets-three-0.1.12[${PYTHON_SINGLE_USEDEP}]
 "
 
 BDEPEND="$(python_gen_cond_dep '

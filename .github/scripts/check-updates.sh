@@ -59,6 +59,7 @@ PKGS=(
   "dev-python/comfyui-workflow-templates-media-other|comfyui-workflow-templates-media-other||comfy-pin-sub"
   "dev-python/comfyui-workflow-templates-media-assets-one|comfyui-workflow-templates-media-assets-01||comfy-pin-sub"
   "dev-python/comfyui-workflow-templates-media-assets-two|comfyui-workflow-templates-media-assets-02||comfy-pin-sub"
+  "dev-python/comfyui-workflow-templates-media-assets-three|comfyui-workflow-templates-media-assets-03||comfy-pin-sub"
   "sci-ml/einops|arogozhnikov/einops|v|github"
   "sci-ml/kornia|kornia/kornia|v|github"
   "sci-ml/spandrel|chaiNNer-org/spandrel|v|github"
