@@ -4,10 +4,11 @@
 EAPI=8
 
 KFMIN=6.10.0
+PLASMA_MIN=6.3.0
 
 inherit ecm git-r3 xdg
 
-DESCRIPTION="Wayland-first Latte Dock NG for Plasma 6.5+"
+DESCRIPTION="Latte Dock NG for KDE Plasma 6 on Wayland"
 HOMEPAGE="https://github.com/ruizhi-lab/latte-dock-ng"
 EGIT_REPO_URI="https://github.com/ruizhi-lab/latte-dock-ng.git"
 EGIT_BRANCH="main"
@@ -22,7 +23,6 @@ COMMON_DEPEND="
 	>=dev-qt/qtdeclarative-6.7:6
 	>=dev-qt/qtwayland-6.7:6
 	>=kde-frameworks/karchive-${KFMIN}:6
-	>=kde-frameworks/kcmutils-${KFMIN}:6
 	>=kde-frameworks/kconfig-${KFMIN}:6
 	>=kde-frameworks/kcoreaddons-${KFMIN}:6
 	>=kde-frameworks/kcrash-${KFMIN}:6
@@ -33,23 +33,26 @@ COMMON_DEPEND="
 	>=kde-frameworks/ki18n-${KFMIN}:6
 	>=kde-frameworks/kiconthemes-${KFMIN}:6
 	>=kde-frameworks/kio-${KFMIN}:6
-	>=kde-frameworks/kirigami-${KFMIN}:6
-	>=kde-frameworks/kitemmodels-${KFMIN}:6
 	>=kde-frameworks/knewstuff-${KFMIN}:6
 	>=kde-frameworks/knotifications-${KFMIN}:6
 	>=kde-frameworks/kpackage-${KFMIN}:6
+	>=kde-frameworks/kservice-${KFMIN}:6
 	>=kde-frameworks/ksvg-${KFMIN}:6
 	>=kde-frameworks/kwindowsystem-${KFMIN}:6
 	>=kde-frameworks/kxmlgui-${KFMIN}:6
-	>=kde-plasma/kpipewire-6.5:6
-	>=kde-plasma/kwayland-6.5:6
-	>=kde-plasma/layer-shell-qt-6.5:6
-	>=kde-plasma/libplasma-6.5:6=
-	>=kde-plasma/plasma-activities-6.5:6
-	>=kde-plasma/plasma-activities-stats-6.5:6
-	>=kde-plasma/plasma-workspace-6.5:6
+	>=kde-plasma/kwayland-${PLASMA_MIN}:6
+	>=kde-plasma/layer-shell-qt-${PLASMA_MIN}:6
+	>=kde-plasma/libplasma-${PLASMA_MIN}:6=
+	>=kde-plasma/plasma-activities-${PLASMA_MIN}:6
+	>=kde-plasma/plasma-activities-stats-${PLASMA_MIN}:6
+	>=kde-plasma/plasma-workspace-${PLASMA_MIN}:6
 "
-RDEPEND="${COMMON_DEPEND}"
+RDEPEND="${COMMON_DEPEND}
+	>=kde-frameworks/kcmutils-${KFMIN}:6
+	>=kde-frameworks/kirigami-${KFMIN}:6
+	>=kde-frameworks/kitemmodels-${KFMIN}:6
+	>=kde-plasma/kpipewire-${PLASMA_MIN}:6
+"
 # Build-only: ECM reads these XML definitions to generate Wayland client bindings.
 DEPEND="${COMMON_DEPEND}
 	>=dev-libs/plasma-wayland-protocols-1.10
