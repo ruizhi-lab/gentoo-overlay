@@ -5,8 +5,8 @@ EAPI=8
 
 inherit cmake cuda toolchain-funcs
 
-PRISM_TAG="prism-b${PV}-2a9effa"
-PRISM_COMMIT="2a9effa"
+PRISM_TAG="prism-b${PV}-cefef7c"
+PRISM_COMMIT="cefef7c"
 
 DESCRIPTION="PrismML llama.cpp fork with Bonsai low-bit model support"
 HOMEPAGE="https://github.com/PrismML-Eng/llama.cpp"
