@@ -115,7 +115,13 @@ all, each behind its own USE flag (all on by default), and installs them under
              file): the component strata-q4-lite (shape q4_lite) with its two
              programs, the main engine rebuilt at the q4_lite geometry (the
              Unsloth GGUF build) and the standalone host of engine/src/q4lite
-             (the .strata tiers).
+             (the .strata tiers). Since 0.2.30 the q4_lite engine also carries
+             the .strata expert route (STRATA_Q4S), and on NVIDIA the terminal
+             picks per start which program a tier runs on: the standalone host
+             when the tier fits the card, the q4_lite engine when it does not
+             (STRATA_QWEN4_ON_MAIN overrides the choice; on HIP the tiers keep
+             running on the standalone host). The component manifest records
+             that capability, which the packaging helper writes on its own.
 
 `strata update` refuses to fetch or replace them because Portage owns the
 component folder; upgrades come with the package. With one of the flags off the

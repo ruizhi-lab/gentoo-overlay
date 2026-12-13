@@ -236,6 +236,28 @@ explicitly requires otherwise.
   (`strata_control/strata_manifest.py` reads zstd-compressed `.strata`
   manifests), which the ebuild carries in the `terminal` RDEPEND. The vendored
   ggml pin is still unchanged.
+- 0.2.30 adds no catalogue family, no data file and no dependency, so the bump
+  is a rename, a manifest update and a re-derivation of the guard patch (its
+  hunks move by 8 to 51 lines; `terminal/data/settings-register.json` only
+  feeds `tools/test_qwen4_gsq_rco.py` and stays out). Two new CMake options are
+  defaults that the ebuild leaves unnamed: `STRATA_Q4S` (ON: the q4_lite
+  geometry engine also compiles the `.strata` Q4S expert route, so that
+  component's `strata` can run the tiers) and `STRATA_BUILD_BRIDGE` (OFF:
+  `strata_bridge` is a static library and its tests). `strata_comm`
+  (`engine/src/comm`, expert-parallel dispatch) builds only tests here, the
+  engine includes its header-only planner. None of the three is a shape
+  engine, so none of them is a USE flag.
+- Since 0.2.30 `package_engine.py` writes a `features` list into the component
+  manifest and adds the capability word `strata_on_main` to every q4_lite
+  package on its own. The terminal (`qwen4_family.program_for`) uses it to run
+  a `.strata` tier on the q4_lite geometry engine when the tier does not fit
+  the card; on HIP it stays on the standalone host. Do not pass `--feature`
+  and do not add a switch for that route: it is a run-time choice.
+- 0.2.30 adds `strata models update` (`strata_cli/tier_update_cmd.py`), which
+  replaces an installed `.strata` tier beside the old file in the user's data
+  folder. It never writes `/usr/lib/strata/components`, so
+  `files/redact-portage-managed.patch` keeps its 0.2.29 command set. Re-check
+  which new commands touch the component folder before guarding them.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

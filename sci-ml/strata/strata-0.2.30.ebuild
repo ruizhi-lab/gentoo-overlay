@@ -172,8 +172,9 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.67 LANGUAGES CXX)` in engine/CMakeLists.txt:
-	# the engine build number, not PV. A second project() line does not exist, but take the first anyway.
+	# Upstream's project() line is `project(strata VERSION 0.1.79 LANGUAGES CXX)` in engine/CMakeLists.txt:
+	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
+	# the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
 		"${ENGINE_S}/CMakeLists.txt" | head -n 1)
 	[[ -n ${ver} ]] || die "could not read the engine version from engine/CMakeLists.txt"
@@ -204,7 +205,14 @@ src_configure() {
 	#   ling32  -> strata-ling32  (engine/src/ling32, its own CMake project, CUDA or HIP)
 	#   qwen4   -> strata-q4-lite (TWO programs: the main engine rebuilt at the q4_lite geometry for the
 	#              GGUF build, plus the standalone host of engine/src/q4lite for the .strata tiers)
-	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) stays off.
+	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
+	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
+	# dispatch) builds nothing but tests here, the engine includes its header-only planner.
+	#
+	# 0.2.30 compiles the Q4S expert route into the q4_lite geometry engine with STRATA_Q4S=ON by default,
+	# so its `strata` can run the Qwen4 .strata tiers as well; package_engine.py records that by writing
+	# the capability word `strata_on_main` into every q4_lite package of this generation, which is what
+	# strata_control/qwen4_family.py reads to pick the route. Neither needs an option here.
 	mycmakeargs+=(
 		-DSTRATA_BUILD_HY4=$(usex hy4)
 		-DSTRATA_BUILD_INKLING=$(usex inkling)

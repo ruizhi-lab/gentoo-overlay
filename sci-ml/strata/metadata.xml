@@ -21,7 +21,9 @@
 		Hy4-Flash (strata-hy4, plus the Hy4-Flash GGUF support in the main engine
 		on CUDA), Thinking Machines Inkling-2-Mini (strata-inkling), Ling-3.2-Air
 		(strata-ling32) and Qwen4-35B-A3B (strata-q4-lite, with the q4_lite
-		geometry engine for the GGUF build and the standalone .strata host).
+		geometry engine for the GGUF build and the standalone .strata host; a
+		.strata tier that does not fit the card runs on the geometry engine
+		instead).
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.
