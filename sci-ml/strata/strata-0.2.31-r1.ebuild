@@ -160,6 +160,22 @@ CMAKE_CUDA_ARCHITECTURES in /etc/portage/env/${PN}, e.g. \"120-real\""
 	echo "${archs}"
 }
 
+# Whether a CUDA architecture list names a target older than sm_75. Upstream's Pascal and Volta
+# paths (sm_60, sm_61, sm_70) are an opt-in build behind -DSTRATA_EXPERIMENTAL_SM60=ON and need a
+# CUDA 12.x toolkit; CUDA 13 dropped those targets.
+cuda_archs_below_75() {
+	local arch norm
+	for arch in ${1//;/ }; do
+		norm=${arch%%-*}
+		norm=${norm#sm_}
+		norm=${norm#compute_}
+		norm=${norm%%[!0-9]*}
+		[[ -n ${norm} ]] || continue
+		(( 10#${norm} < 75 )) && return 0
+	done
+	return 1
+}
+
 # The component's platform key, as strata_control.targets.host_platform() spells it: the terminal
 # only starts a package whose platform matches this machine.
 engine_platform() {
@@ -231,16 +247,28 @@ src_configure() {
 		printf '%s\n' "${AMDGPU_TARGETS[@]}" > "${ROCM_TARGET_LST}" || die
 		rocm_add_sandbox
 	elif use cuda; then
+		local cuda_archs
+		cuda_archs=$(cuda_architectures)
 		mycmakeargs+=(
 			-DSTRATA_ENABLE_CUDA=ON
 			-DSTRATA_ENABLE_HIP=OFF
 			# upstream's release default: no llama.cpp MMQ prompt kernels, Strata's own instead
 			# (-DSTRATA_MMQ and -DSTRATA_PREFILL_MMQ left the tree in 0.2.16, with llama.cpp's ggml-cuda)
-			-DCMAKE_CUDA_ARCHITECTURES="$(cuda_architectures)"
+			-DCMAKE_CUDA_ARCHITECTURES="${cuda_archs}"
 			# the Hy4-Flash GGUF builds (SQ-64/SQ-96/SQ-128) run inside the main engine with this;
 			# upstream's own release script (tools/packaging/build_cuda_linux.sh) turns it on
 			-DSTRATA_BUILD_HY4_FLASH=$(usex hy4)
 		)
+		if cuda_archs_below_75 "${cuda_archs}"; then
+			# Upstream refuses targets below sm_75 unless its experimental Pascal/Volta code paths are
+			# compiled in. The user asked for such a target (CUDAARCHS or the cards in this machine), so
+			# enable it and say that the result is community-supported rather than silently building for
+			# a newer card. CUDA 13 cannot compile these targets.
+			mycmakeargs+=( -DSTRATA_EXPERIMENTAL_SM60=ON )
+			ewarn "CUDA architectures below sm_75 (${cuda_archs}) need Strata's experimental Pascal/Volta"
+			ewarn "build; enabling -DSTRATA_EXPERIMENTAL_SM60=ON. This is community-supported and requires"
+			ewarn "a CUDA 12.x toolkit."
+		fi
 		local -x CUDAHOSTCXX="$(cuda_gccdir)"
 		# nvcc's host compiler is the newest GCC that CUDA supports, which can be older than the
 		# default. Build every C and C++ object with it: otherwise the link mixes its libstdc++

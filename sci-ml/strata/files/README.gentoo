@@ -34,6 +34,12 @@ system. The "-real" suffix asks for the card's own machine code; drop it on the
 last entry ("89-real;120") to also carry PTX, which the driver can compile for
 a card newer than the toolkit knows.
 
+Compute capabilities below sm_75 (Pascal and Volta, including sm_61 cards such
+as the GTX 10 series) are an experimental upstream path: when the selected list
+contains one, the ebuild passes -DSTRATA_EXPERIMENTAL_SM60=ON and prints a
+warning. This path needs a CUDA 12.x toolkit; CUDA 13 dropped those targets and
+cannot compile them.
+
 ROCm users select the cards with the amdgpu_targets_* flags. Strata's HIP path
 carries a fixed list of wave32 architectures and refuses any other with a
 configure error, so the ebuild passes the amdgpu_targets_* selection and never

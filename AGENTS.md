@@ -259,7 +259,8 @@ explicitly requires otherwise.
   `files/redact-portage-managed.patch` keeps its 0.2.29 command set. Re-check
   which new commands touch the component folder before guarding them.
 - 0.2.31 adds no catalogue family, no data file and no dependency, so the bump
-  is a rename and a manifest update; the engine project reports 0.1.80, the
+  is a rename and a manifest update (-r1 only enables the experimental CUDA
+  path for selected targets below sm_75); the engine project reports 0.1.80, the
   vendored ggml pin is unchanged and the terminal requirements did not move.
   The Qwen4 catalogue gains UD-Q4_K_M, SC117's abliterated and UkisAI's Swift
   GGUF builds, and `qwen4-sources.json` adds the two ModelScope sites; the
@@ -332,8 +333,12 @@ explicitly requires otherwise.
 - CUDA builds take `CMAKE_CUDA_ARCHITECTURES` from `/etc/portage/env` rather
   than upstream's default (sm_86, sm_89 and the sm_120 PTX), because a binary
   without code for the user's card stops at startup. Since 0.2.16 the engine
-  refuses anything below sm_80 with a configure error, and sm_60/sm_70 also
-  need `-DSTRATA_EXPERIMENTAL_SM60=ON`; the ebuild does not set it.
+  refuses anything below sm_75 with a configure error unless
+  `-DSTRATA_EXPERIMENTAL_SM60=ON` is set. Since 0.2.31-r1 the ebuild passes
+  that option and prints a warning whenever the selected CUDA architecture
+  list contains a target below sm_75 (Pascal sm_60/sm_61 or Volta sm_70);
+  upstream marks those paths experimental and they require a CUDA 12.x toolkit
+  because CUDA 13 dropped them.
 - The terminal's file set is the one `tools/packaging/package_terminal.py`
   stages from the `terminal/` folder: `strata.py`, `strata_cli`, `strata_control`,
   `serve`, `tools/` (the `TOOLS_SUBSET` three, since `strata_control` imports
