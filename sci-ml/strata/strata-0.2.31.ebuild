@@ -172,7 +172,7 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.79 LANGUAGES CXX)` in engine/CMakeLists.txt:
+	# Upstream's project() line is `project(strata VERSION 0.1.80 LANGUAGES CXX)` in engine/CMakeLists.txt:
 	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
 	# the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \

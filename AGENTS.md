@@ -258,6 +258,17 @@ explicitly requires otherwise.
   folder. It never writes `/usr/lib/strata/components`, so
   `files/redact-portage-managed.patch` keeps its 0.2.29 command set. Re-check
   which new commands touch the component folder before guarding them.
+- 0.2.31 adds no catalogue family, no data file and no dependency, so the bump
+  is a rename and a manifest update; the engine project reports 0.1.80, the
+  vendored ggml pin is unchanged and the terminal requirements did not move.
+  The Qwen4 catalogue gains UD-Q4_K_M, SC117's abliterated and UkisAI's Swift
+  GGUF builds, and `qwen4-sources.json` adds the two ModelScope sites; the
+  installed terminal only reads that data file, while `setup.py` (not shipped
+  here) uses `tools/download_source.py`, so the `tools/` subset stays the same
+  three modules. The new `shape_engine.refresh` and the Qwen4 v3 update's
+  engine step run only through `setup.py`, which this package does not
+  install, and `qwen4_update.engine_plan` is read-only: the guard patch applies
+  unchanged with `patch -p1 --fuzz=0`, and its command set is still complete.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

@@ -122,6 +122,11 @@ all, each behind its own USE flag (all on by default), and installs them under
              (STRATA_QWEN4_ON_MAIN overrides the choice; on HIP the tiers keep
              running on the standalone host). The component manifest records
              that capability, which the packaging helper writes on its own.
+             Since 0.2.31 the Qwen4 GGUF catalogue also offers Unsloth's
+             UD-Q4_K_M, SC117's two uncensored GSQ-RCO builds and UkisAI's four
+             Swift GSQ-RCO builds; all run on the same q4_lite engine. Its
+             .strata files are fetched from the Hugging Face repository or one
+             of its two ModelScope copies.
 
 `strata update` refuses to fetch or replace them because Portage owns the
 component folder; upgrades come with the package. With one of the flags off the
