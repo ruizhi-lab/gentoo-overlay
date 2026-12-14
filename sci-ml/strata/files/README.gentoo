@@ -140,8 +140,7 @@ terminal still lists the family, but starting it reports that its engine is not
 installed.
 
 For other models, a llama.cpp package is the tool - sci-misc/llama-cpp from
-guru, or sci-misc/prism-llama-cpp from this overlay: Strata's own kernels are
-written for the two families above. An MTP
+guru: Strata's own kernels are written for the two families above. An MTP
 drafter file (the -mtp.gguf beside a model) and an mmproj are parts of a
 supported selection, not models of their own, and importing either on its own
 is refused too.

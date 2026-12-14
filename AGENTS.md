@@ -166,7 +166,7 @@ explicitly requires otherwise.
   type is not supported by the Strata engine". DeepSeek-V4.1 needs
   `STRATA_BUILD_DSV41=ON`, which this package does not build, so it is not
   available here either. Users with other models want
-  `sci-misc/prism-llama-cpp` or `sci-misc/llama-cpp` from guru.
+  `sci-misc/llama-cpp` from guru.
 - The catalogue's other model families run on shape engines, separate programs
   the terminal resolves as components under
   `<components>/shapes/<shape>/engine/<version>-<platform>-<backend>/`

@@ -8,7 +8,6 @@
 #   type=github-date-hyphen: GitHub tag YYYYMMDD-N maps to Gentoo YYYYMMDD.N
 #   type=github-kwin-glass: KWin Glass tag YYYYMMDD-6.8.0-support maps to
 #                           Gentoo YYYYMMDD.6.8.0
-#   type=github-prism-build: Prism tag prism-bN-<commit> maps to Gentoo N
 #   type=github-kimi-desktop: Kimi tag kimi-code-desktop@X.Y.Z maps to
 #                             Gentoo X.Y.Z; CLI and canary tags are ignored
 #   type=jetbrains: source is JetBrains product code (e.g. "DG")
@@ -72,7 +71,6 @@ PKGS=(
   "dev-util/datagrip|DG||jetbrains"
   "dev-util/kimi-code-desktop-bin|MoonshotAI/kimi-code||github-kimi-desktop"
   "dev-util/bcompare|bcompare||scooter"
-  "sci-misc/prism-llama-cpp|PrismML-Eng/llama.cpp||github-prism-build"
   "app-office/wps-office|wps-office-cn||aur"
   "app-misc/chatgpt-desktop|https://persistent.oaistatic.com/codex-app-prod/linux/deb/dists/stable/main/binary-amd64/Packages||openai-deb"
 )
@@ -423,8 +421,6 @@ lookup_latest() {
       get_latest_stable "$repo" "${current/./-}" ;;
     github-kwin-glass)
       get_latest_stable "$repo" "${current%%.*}-${current#*.}-support" ;;
-    github-prism-build)
-      get_latest_stable "$repo" "$current" ;;
     github-date-iso)
       # The current PV is YYYYMMDD but the release tag is YYYY-MM-DD; avoid
       # the helper's generic current-version fallback comparison here.
@@ -477,18 +473,8 @@ for entry in "${PKGS[@]}"; do
     continue
   fi
 
-  if [[ "$type" == "github-prism-build" ]]; then
-    cur="$current"
-    if [[ "$latest" =~ ^prism-b([0-9]+)-[[:xdigit:]]+$ ]]; then
-      lat="${BASH_REMATCH[1]}"
-    else
-      lookup_error "$pkg" "unrecognised Prism tag ${latest}"
-      continue
-    fi
-  else
-    cur=$(strip_prefix "$current" "$prefix")
-    lat=$(strip_prefix "$latest" "$prefix")
-  fi
+  cur=$(strip_prefix "$current" "$prefix")
+  lat=$(strip_prefix "$latest" "$prefix")
 
   # Gentoo versions cannot represent an upstream release counter with a
   # hyphen because that syntax is reserved for ebuild revisions. Map tags such

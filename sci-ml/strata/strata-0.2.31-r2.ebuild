@@ -755,7 +755,7 @@ pkg_postinst() {
 	elog "The engine runs Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. 'strata launch'"
 	elog "offers their supported quantizations, and 'strata models import' refuses"
 	elog "unsupported GGUF files, naming llama-server instead. Use"
-	elog "sci-misc/prism-llama-cpp for models of another family or size."
+	elog "sci-misc/llama-cpp from guru for models of another family or size."
 	if use terminal; then
 		local -a families=()
 		use hy4 && families+=( "Tencent Hy4-Flash (strata-hy4)" )
