@@ -11,7 +11,7 @@ inherit distutils-r1
 
 DESCRIPTION="Embedded per-node documentation assets for ComfyUI"
 HOMEPAGE="https://github.com/Comfy-Org/embedded-docs https://pypi.org/project/comfyui-embedded-docs/"
-SRC_URI="https://files.pythonhosted.org/packages/41/f1/cf0747e9d0ac5ddd81aeb38f637708abe8ceeef9adf787577c3f307bf77a/comfyui_embedded_docs-0.5.19.tar.gz -> ${P}.tar.gz"
+SRC_URI="https://files.pythonhosted.org/packages/a4/2b/f2e00e0bcc501c129a9b78658002454c044e0d792fd85d94c9382fb96c67/comfyui_embedded_docs-0.5.20.tar.gz -> ${P}.tar.gz"
 S="${WORKDIR}/${PN//-/_}-${PV}"
 
 LICENSE="GPL-3"
