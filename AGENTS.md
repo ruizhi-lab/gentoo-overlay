@@ -191,14 +191,18 @@ explicitly requires otherwise.
     CUDA archs as `-real` plus the last one `-virtual`.
   - `q4_lite` (USE `qwen4`, 0.2.26): Qwen4-35B-A3B (`qwen4_moe`, `.strata`
     v1.2 Compact/Balanced/Ultra plus PLE table, MTP, Vision and Loop files,
-    offered through `terminal/data/qwen4-sources.json`, installed). The
-    component `strata-q4-lite` holds TWO programs: `strata`, the main engine
-    reconfigured at `-DSTRATA_GEOMETRY=q4_lite` (the Unsloth GGUF build, with
-    the same picture reader as the main engine), and `strata-q4-lite`, the
-    standalone host of `engine/src/q4lite` (vendored zstd, plain arch numbers).
-    The second program is not the manifest's entrypoint, so it is packaged with
-    `--include strata-q4-lite`. On HIP the q4_lite package, like the main
-    engine, needs the hipBLASLt tuning tables staged.
+    offered through `terminal/data/qwen4-sources.json`, installed). Since
+    0.2.32's one-engine change a CUDA `strata-q4-lite` package carries ONLY
+    `strata`, the main engine reconfigured at `-DSTRATA_GEOMETRY=q4_lite`, and
+    runs every Qwen4 build on it; `package_engine.py` refuses the standalone
+    program in a CUDA q4_lite package (`Q4LITE_PACKAGE_BACKENDS = ("hip",)`).
+    On HIP the component still holds both programs and packages the standalone
+    host of `engine/src/q4lite` (vendored zstd, plain arch numbers) with
+    `--include strata-q4-lite`; do not build or include it on CUDA. The HIP
+    q4_lite package, like the main engine, needs the hipBLASLt tuning tables
+    staged. `package_engine.py` writes the q4_lite capability words
+    (`strata_on_main`, plus `strata_q4s_tier` and `strata_spec_long_ctx` on
+    CUDA) into the manifest on its own; do not pass `--feature`.
   With a flag off the terminal still lists the family but reports that its
   engine is not installed; keep the ebuild comments, `metadata.xml` and
   `files/README.gentoo` in step with what is actually built.
@@ -249,10 +253,10 @@ explicitly requires otherwise.
   engine, so none of them is a USE flag.
 - Since 0.2.30 `package_engine.py` writes a `features` list into the component
   manifest and adds the capability word `strata_on_main` to every q4_lite
-  package on its own. The terminal (`qwen4_family.program_for`) uses it to run
-  a `.strata` tier on the q4_lite geometry engine when the tier does not fit
-  the card; on HIP it stays on the standalone host. Do not pass `--feature`
-  and do not add a switch for that route: it is a run-time choice.
+  package on its own. The terminal (`qwen4_family.program_for`) uses it to pick
+  the route; since 0.2.32 that is the q4_lite geometry engine for every tier on
+  CUDA, while HIP keeps the standalone host. Do not pass `--feature` and do not
+  add a switch for that route: it is a run-time choice.
 - 0.2.30 adds `strata models update` (`strata_cli/tier_update_cmd.py`), which
   replaces an installed `.strata` tier beside the old file in the user's data
   folder. It never writes `/usr/lib/strata/components`, so
@@ -270,6 +274,25 @@ explicitly requires otherwise.
   engine step run only through `setup.py`, which this package does not
   install, and `qwen4_update.engine_plan` is read-only: the guard patch applies
   unchanged with `patch -p1 --fuzz=0`, and its command set is still complete.
+- 0.2.32 is the one-engine release: on CUDA (and SYCL/Metal) the q4_lite
+  package no longer carries `strata-q4-lite`, and every Qwen4 `.strata` tier
+  runs on the geometry-rebuilt `strata`; HIP keeps both programs. The ebuild
+  therefore skips the standalone host build and `--include strata-q4-lite` on
+  CUDA and keeps them on HIP. There is no new catalogue family, data file or
+  dependency; the engine project reports 0.1.81 and the vendored ggml pin and
+  terminal requirements are unchanged. New `terminal/tools/hip/` table
+  `gfx1201-hipblaslt-100200.txt` is consumed by `stage_tuning.py` from the
+  source tree. New terminal modules `strata_control/qwen4_move.py`,
+  `strata_control/qwen4_mtp_repair.py` and `strata_cli/route_move_cmd.py` are
+  installed with their package folders. `strata models move-to-main` only
+  converts model files and rewrites the run config in the user's data folder
+  through `setup.py` (not shipped here), and `qwen4_move.of_config` is
+  read-only; the new `strata update` model-move step is already behind the
+  update guard. The guard patch's two hunks were re-derived to the new line
+  numbers and apply with `patch -p1 --fuzz=0` without offsets. New CMake
+  options `STRATA_CUDA_IQ_CUR_SLOT` (OFF), `STRATA_HIP_WAVE32_KERNELS` (OFF)
+  and `STRATA_HIP_WAVE32_GFX103` (ON) stay at their defaults; none is a shape
+  engine or a USE flag.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

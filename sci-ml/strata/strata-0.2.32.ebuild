@@ -188,7 +188,7 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.80 LANGUAGES CXX)` in engine/CMakeLists.txt:
+	# Upstream's project() line is `project(strata VERSION 0.1.81 LANGUAGES CXX)` in engine/CMakeLists.txt:
 	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
 	# the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
@@ -219,8 +219,8 @@ src_configure() {
 	#   hy4     -> strata-hy4     (engine/src/hy4flash, target behind STRATA_BUILD_HY4, CUDA or HIP)
 	#   inkling -> strata-inkling (engine/src/inkling2, target ON by default, CUDA or HIP)
 	#   ling32  -> strata-ling32  (engine/src/ling32, its own CMake project, CUDA or HIP)
-	#   qwen4   -> strata-q4-lite (TWO programs: the main engine rebuilt at the q4_lite geometry for the
-	#              GGUF build, plus the standalone host of engine/src/q4lite for the .strata tiers)
+	#   qwen4   -> strata-q4-lite (the main engine rebuilt at the q4_lite geometry; on HIP it also
+	#              carries the standalone host of engine/src/q4lite for the .strata tiers)
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
 	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
 	# dispatch) builds nothing but tests here, the engine includes its header-only planner.
@@ -303,7 +303,7 @@ src_configure() {
 }
 
 # The plain architecture numbers of the CUDA build ("120" from "120-real"), as the standalone
-# component projects (ling32, q4lite) take them.
+# component project ling32 takes them.
 cuda_arch_numbers() {
 	local arch norm out=""
 	for arch in ${package_archs[*]//sm_/}; do
@@ -431,11 +431,12 @@ compile_ling32() {
 	component_cmake_build "${ENGINE_S}/src/ling32" "${WORKDIR}/ling32_build" strata-ling32 "${args[@]}"
 }
 
-# The Qwen4-35B-A3B component holds two programs (strata_control/qwen4_family.py):
-#   strata          the main engine rebuilt at the q4_lite geometry, for the Unsloth GGUF build
-#   strata-q4-lite  the standalone host of the .strata Compact/Balanced/Ultra tiers
-# engine/CMakeLists.txt builds neither at the q4_lite geometry nor the host, so both come from their
-# own configure runs, mirroring tools/packaging/build_cuda_linux.sh's SHAPE=q4_lite path.
+# The Qwen4-35B-A3B component (strata_control/qwen4_family.py) is the main engine rebuilt at the
+# q4_lite geometry, for the GGUF builds and, since 0.2.32's one-engine change, every .strata tier on
+# CUDA. engine/CMakeLists.txt does not build it at that geometry, so it comes from its own configure
+# run, mirroring tools/packaging/build_cuda_linux.sh's SHAPE=q4_lite path. HIP still also carries the
+# standalone host of engine/src/q4lite for the .strata Compact/Balanced/Ultra tiers
+# (package_engine.py refuses strata-q4-lite in a CUDA q4_lite package).
 compile_qwen4() {
 	local rpath=(
 		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
@@ -443,22 +444,20 @@ compile_qwen4() {
 		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
 	)
 
-	# the GGUF engine: the same project and arguments as the main build, at the q4_lite geometry
+	# the main engine at the q4_lite geometry
 	component_cmake_build "${ENGINE_S}" "${WORKDIR}/q4lite_engine_build" strata \
 		"${STRATA_ENGINE_CMAKE_ARGS[@]}" "${rpath[@]}" -DSTRATA_GEOMETRY=q4_lite
 
-	# the .strata host: its own project; it takes plain architecture numbers
-	local -a args=(
-		-DCMAKE_BUILD_TYPE=Release
-		-DQ4LITE_VENDORED_ZSTD=ON
-		"${rpath[@]}"
-	)
-	if use cuda; then
-		args+=( "-DQ4LITE_CUDA_ARCH=$(cuda_arch_numbers)" )
-	else
-		args+=( -DQ4LITE_HIP=ON "-DQ4LITE_HIP_ARCH=$(get_amdgpu_flags)" )
+	if use hip; then
+		# the .strata host: its own project; it takes plain architecture numbers
+		local -a args=(
+			-DCMAKE_BUILD_TYPE=Release
+			-DQ4LITE_VENDORED_ZSTD=ON
+			"${rpath[@]}"
+			-DQ4LITE_HIP=ON "-DQ4LITE_HIP_ARCH=$(get_amdgpu_flags)"
+		)
+		component_cmake_build "${ENGINE_S}/src/q4lite" "${WORKDIR}/q4lite_host_build" strata-q4-lite "${args[@]}"
 	fi
-	component_cmake_build "${ENGINE_S}/src/q4lite" "${WORKDIR}/q4lite_host_build" strata-q4-lite "${args[@]}"
 }
 
 src_compile() {
@@ -591,9 +590,12 @@ package_engine() {
 	local -a shapeargs=()
 	if [[ ${shape} != - ]]; then
 		shapeargs+=( --shape "${shape}" )
-		# the q4_lite component's second program (the standalone .strata host) is not the entrypoint,
-		# so it has to be named explicitly (upstream's build_cuda_linux.sh does the same)
-		[[ ${shape} == q4_lite ]] && shapeargs+=( --include strata-q4-lite )
+		# The q4_lite component's second program (the standalone .strata host) is not the entrypoint
+		# and is packaged only for HIP: since 0.2.32's one-engine change package_engine.py refuses
+		# strata-q4-lite in a CUDA q4_lite package, where every .strata tier runs on the main engine.
+		if [[ ${shape} == q4_lite ]] && use hip; then
+			shapeargs+=( --include strata-q4-lite )
+		fi
 	fi
 	python3 -I "${S}/tools/packaging/package_engine.py" \
 		--src "${stage}" \
@@ -705,8 +707,8 @@ src_install() {
 
 	# The shape engines of the other model families, each its own component under
 	# components/shapes/<shape>/ (strata_control/shape_engine.py resolves them there). The custom
-	# runners carry no reader; q4_lite carries the same reader as the main engine plus its standalone
-	# .strata host.
+	# runners carry no reader; q4_lite carries the same reader as the main engine and, on HIP, its
+	# standalone .strata host.
 	if use hy4; then
 		stage="${T}/hy4-stage"
 		mkdir -p "${stage}" || die
@@ -730,7 +732,9 @@ src_install() {
 		stage="${T}/q4lite-stage"
 		mkdir -p "${stage}" || die
 		cp "${WORKDIR}/q4lite_engine_build/strata" "${stage}/" || die
-		cp "${WORKDIR}/q4lite_host_build/strata-q4-lite" "${stage}/" || die
+		if use hip; then
+			cp "${WORKDIR}/q4lite_host_build/strata-q4-lite" "${stage}/" || die
+		fi
 		stage_vision "${stage}"
 		package_engine q4_lite "${stage}" "${package_archs[@]}"
 	fi

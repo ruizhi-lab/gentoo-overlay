@@ -20,10 +20,9 @@
 		under the components folder (each behind its own USE flag): Tencent
 		Hy4-Flash (strata-hy4, plus the Hy4-Flash GGUF support in the main engine
 		on CUDA), Thinking Machines Inkling-2-Mini (strata-inkling), Ling-3.2-Air
-		(strata-ling32) and Qwen4-35B-A3B (strata-q4-lite, with the q4_lite
-		geometry engine for the GGUF build and the standalone .strata host; a
-		.strata tier that does not fit the card runs on the geometry engine
-		instead).
+		(strata-ling32) and Qwen4-35B-A3B (strata-q4-lite: the q4_lite geometry
+		engine runs every Qwen4 build on CUDA, and HIP additionally carries the
+		standalone .strata host).
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.
@@ -36,7 +35,7 @@
 		<flag name="hy4">Build the Tencent Hy4-Flash shape engine (component strata-hy4) and, on CUDA, the Hy4-Flash GGUF support of the main engine</flag>
 		<flag name="inkling">Build the Thinking Machines Inkling-2-Mini shape engine (component strata-inkling)</flag>
 		<flag name="ling32">Build the Ling-3.2-Air shape engine (component strata-ling32)</flag>
-		<flag name="qwen4">Build the Qwen4-35B-A3B shape engine (component strata-q4-lite: the q4_lite geometry engine and the standalone .strata host)</flag>
+		<flag name="qwen4">Build the Qwen4-35B-A3B shape engine (component strata-q4-lite: the q4_lite geometry engine, plus the standalone .strata host on HIP)</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">Niko1221/Strata</remote-id>
