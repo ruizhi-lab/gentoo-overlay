@@ -188,7 +188,7 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.81 LANGUAGES CXX)` in engine/CMakeLists.txt:
+	# Upstream's project() line is `project(strata VERSION 0.1.83 LANGUAGES CXX)` in engine/CMakeLists.txt:
 	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
 	# the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
@@ -220,7 +220,8 @@ src_configure() {
 	#   inkling -> strata-inkling (engine/src/inkling2, target ON by default, CUDA or HIP)
 	#   ling32  -> strata-ling32  (engine/src/ling32, its own CMake project, CUDA or HIP)
 	#   qwen4   -> strata-q4-lite (the main engine rebuilt at the q4_lite geometry; on HIP it also
-	#              carries the standalone host of engine/src/q4lite for the .strata tiers)
+	#              carries the standalone host of engine/src/q4lite, which the .strata tiers still
+	#              use on the card classes upstream has not yet moved to the main route)
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
 	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
 	# dispatch) builds nothing but tests here, the engine includes its header-only planner.

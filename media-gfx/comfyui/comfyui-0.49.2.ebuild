@@ -21,7 +21,7 @@ RDEPEND="
 	${PYTHON_DEPS}
 	~dev-python/comfyui-embedded-docs-0.5.20[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfyui-frontend-package-1.61.21[${PYTHON_SINGLE_USEDEP}]
-	~dev-python/comfyui-workflow-templates-0.11.136[${PYTHON_SINGLE_USEDEP}]
+	~dev-python/comfyui-workflow-templates-0.11.139[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfy-aimdo-0.6.2[${PYTHON_SINGLE_USEDEP}]
 	~dev-python/comfy-kitchen-0.2.44[cuda?,rocm?,${PYTHON_SINGLE_USEDEP}]
 	$(python_gen_cond_dep '

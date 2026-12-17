@@ -255,8 +255,8 @@ explicitly requires otherwise.
   manifest and adds the capability word `strata_on_main` to every q4_lite
   package on its own. The terminal (`qwen4_family.program_for`) uses it to pick
   the route; since 0.2.32 that is the q4_lite geometry engine for every tier on
-  CUDA, while HIP keeps the standalone host. Do not pass `--feature` and do not
-  add a switch for that route: it is a run-time choice.
+  CUDA, while HIP keeps both programs and picks per card class. Do not pass
+  `--feature` and do not add a switch for that route: it is a run-time choice.
 - 0.2.30 adds `strata models update` (`strata_cli/tier_update_cmd.py`), which
   replaces an installed `.strata` tier beside the old file in the user's data
   folder. It never writes `/usr/lib/strata/components`, so
@@ -293,6 +293,19 @@ explicitly requires otherwise.
   options `STRATA_CUDA_IQ_CUR_SLOT` (OFF), `STRATA_HIP_WAVE32_KERNELS` (OFF)
   and `STRATA_HIP_WAVE32_GFX103` (ON) stay at their defaults; none is a shape
   engine or a USE flag.
+- 0.2.33 adds no catalogue family, data file, terminal module or dependency,
+  so the bump is a rename and a manifest update; the engine project reports
+  0.1.83, the vendored ggml pin and terminal requirements are unchanged, and
+  `terminal/data/settings-register.json` remains test-only. The new RTX 30
+  engine code is fenced by `STRATA_RTX30_CUDA`, which the CUDA toolchain and
+  the standalone q4lite project define automatically, and no new CMake option
+  is added. The terminal's AMD one-engine default now sends `.strata` tiers on
+  the validated HIP card classes (gfx12, gfx11, gfx103) to the main engine,
+  while the HIP q4_lite package still carries both programs, so the ebuild's
+  HIP standalone host build and `--include strata-q4-lite` stay unchanged. The
+  calibrated STRP profile data file installed since 0.2.29 is already merged.
+  `strata_cli/cli.py` and `strata_cli/update_cmd.py` did not move, so the guard
+  patch applies unchanged with `patch -p1 --fuzz=0` without offsets.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

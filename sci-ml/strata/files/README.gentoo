@@ -123,14 +123,15 @@ all, each behind its own USE flag (all on by default), and installs them under
              serves the Unsloth/GSQ-RCO GGUF builds and, since 0.2.32's
              one-engine change, every .strata tier on CUDA. On AMD HIP the
              component additionally carries the standalone host of
-             engine/src/q4lite, and the .strata tiers keep running there. The
-             packaging helper writes the capability words into the manifest on
-             its own. Since 0.2.31 the Qwen4 GGUF catalogue also offers
-             Unsloth's UD-Q4_K_M, SC117's two uncensored GSQ-RCO builds and
-             UkisAI's four Swift GSQ-RCO builds; 0.2.32 adds ISTA-DASLab's
-             GSQ-RCO k-quant builds and the BF16 word-table choice. Its .strata
-             files are fetched from the Hugging Face repository or one of its
-             two ModelScope copies.
+             engine/src/q4lite; since 0.2.33 the tiers run on the main engine
+             by default on the card classes upstream has validated for it and
+             stay on the standalone host on the rest. The packaging helper
+             writes the capability words into the manifest on its own. Since
+             0.2.31 the Qwen4 GGUF catalogue also offers Unsloth's UD-Q4_K_M,
+             SC117's two uncensored GSQ-RCO builds and UkisAI's four Swift
+             GSQ-RCO builds; 0.2.32 adds ISTA-DASLab's GSQ-RCO k-quant builds
+             and the BF16 word-table choice. Its .strata files are fetched from
+             the Hugging Face repository or one of its two ModelScope copies.
 
 `strata update` refuses to fetch or replace them because Portage owns the
 component folder; upgrades come with the package. With one of the flags off the
