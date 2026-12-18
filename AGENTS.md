@@ -194,15 +194,15 @@ explicitly requires otherwise.
     offered through `terminal/data/qwen4-sources.json`, installed). Since
     0.2.32's one-engine change a CUDA `strata-q4-lite` package carries ONLY
     `strata`, the main engine reconfigured at `-DSTRATA_GEOMETRY=q4_lite`, and
-    runs every Qwen4 build on it; `package_engine.py` refuses the standalone
-    program in a CUDA q4_lite package (`Q4LITE_PACKAGE_BACKENDS = ("hip",)`).
-    On HIP the component still holds both programs and packages the standalone
-    host of `engine/src/q4lite` (vendored zstd, plain arch numbers) with
-    `--include strata-q4-lite`; do not build or include it on CUDA. The HIP
-    q4_lite package, like the main engine, needs the hipBLASLt tuning tables
-    staged. `package_engine.py` writes the q4_lite capability words
-    (`strata_on_main`, plus `strata_q4s_tier` and `strata_spec_long_ctx` on
-    CUDA) into the manifest on its own; do not pass `--feature`.
+    runs every Qwen4 build on it; since 0.2.34 the same holds on AMD HIP too
+    and `package_engine.py` refuses the standalone `strata-q4-lite` program in
+    EVERY q4_lite package (`Q4LITE_PACKAGE_BACKENDS = ()`). The ebuild
+    therefore builds no standalone host of `engine/src/q4lite` on any backend
+    and never passes `--include strata-q4-lite`. The HIP q4_lite package, like
+    the main engine, needs the hipBLASLt tuning tables staged.
+    `package_engine.py` writes the q4_lite capability words (`strata_on_main`,
+    plus `strata_q4s_tier` and `strata_spec_long_ctx` on CUDA) into the
+    manifest on its own; do not pass `--feature`.
   With a flag off the terminal still lists the family but reports that its
   engine is not installed; keep the ebuild comments, `metadata.xml` and
   `files/README.gentoo` in step with what is actually built.
@@ -306,6 +306,25 @@ explicitly requires otherwise.
   calibrated STRP profile data file installed since 0.2.29 is already merged.
   `strata_cli/cli.py` and `strata_cli/update_cmd.py` did not move, so the guard
   patch applies unchanged with `patch -p1 --fuzz=0` without offsets.
+- 0.2.34 adds no catalogue family, data file, terminal module or dependency, and
+  the vendored ggml pin and terminal requirements are unchanged; the engine
+  project reports 0.1.84. It is the AMD one-engine release: `Q4LITE_BACKENDS`
+  and `Q4LITE_PACKAGE_BACKENDS` are empty now, so upstream builds no
+  `strata-q4-lite` program on any backend and `package_engine.py` refuses it in
+  every q4_lite package. The ebuild no longer builds the standalone host of
+  `engine/src/q4lite` nor passes `--include strata-q4-lite` (both were HIP-only
+  in 0.2.33). Upstream's build scripts now write a `kqp_fix` marker into
+  `BUILD.json` (read out of the source by `tools/packaging/kqp_fix.py`; this
+  tree carries the fix at level 1) and the terminal's new KQP defaults
+  (`terminal/serve/kqp_default.py`) turn on only for a package that records
+  it, so the ebuild writes that key for the main engine and the q4_lite shape
+  as well. New terminal modules `serve/hip_card_repair.py`,
+  `serve/hip_graph_env.py` and `serve/kqp_default.py` live inside the `serve`
+  package that is installed wholesale, so the install list is unchanged. HIP
+  gains gfx1150 (Strix Point) in its arch list, which `hip_backend.cmake`
+  fences behind `STRATA_HIP_GFX1150`; there is no new CMake option. The guard
+  patch still applies unchanged with `patch -p1 --fuzz=0` without offsets, and
+  no CLI subcommand was added.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1
