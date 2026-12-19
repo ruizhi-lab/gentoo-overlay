@@ -6,8 +6,8 @@ EAPI=8
 DESCRIPTION="ComfyUI nodes for the Tela engine: MiniMax-H3, Ideogram, Viggle and upscalers"
 HOMEPAGE="https://github.com/MieMieeeee/ComfyUI-Mie-Tela"
 
-# Upstream publishes no tags or releases; the plugin version comes from pyproject.toml and the
-# commit is pinned in the tarball URL. The date suffix is the commit date.
+# Upstream publishes no tags or releases; the version is the one in pyproject.toml at the
+# release commit, which is pinned in the tarball URL.
 EGIT_COMMIT="97679d54078c31cf658ce7b606a37abfc090b76a"
 SRC_URI="https://github.com/MieMieeeee/ComfyUI-Mie-Tela/archive/${EGIT_COMMIT}.tar.gz -> ${P}.tar.gz"
 S="${WORKDIR}/ComfyUI-Mie-Tela-${EGIT_COMMIT}"
