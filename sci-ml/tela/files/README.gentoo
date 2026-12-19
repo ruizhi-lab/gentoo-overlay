@@ -1,14 +1,22 @@
 Tela on Gentoo
 ==============
 
-This package installs upstream's `tela` binary and the shared libraries it
-links, from source:
+This package installs upstream's `tela` runtime tree under /usr/lib/tela,
+from source:
 
-    /usr/bin/tela
+    /usr/lib/tela/bin/tela
+    /usr/lib/tela/lib/{libtela.so,libtela_w4a4.so}
+    /usr/lib/tela/lib/codec_gazer/...
+    /usr/lib/tela/assets/          tokenizer and activation scales
+    /usr/lib/tela/presets/
+    /usr/bin/tela -> /usr/lib/tela/bin/tela
     /usr/include/tela/{engine.h,w4a4_c.h}
-    /usr/$(get_libdir)/libtela.so
-    /usr/$(get_libdir)/libtela_w4a4.so
-    /usr/share/tela/{assets,presets}
+
+The layout is the one upstream's release archives have and the one the
+ComfyUI-Mie-Tela plugin (media-gfx/comfyui-mie-tela) resolves its runtime
+from: the plugin finds the tela executable on PATH (or through
+TELA_EXECUTABLE), treats /usr/lib/tela as its runtime root and loads
+libtela.so from lib/.
 
 `tela` is a bare-metal C++20/CUDA inference engine for MiniMax-H3, Ideogram
 4.6 and native 2D/3D upscaling. It has no HIP backend and needs an NVIDIA GPU
@@ -42,8 +50,8 @@ The codec gazer
 "codec gazer", LGPL-2.1+) that reads H.264 motion vectors and residuals.
 The ebuild builds it from the upstream FFmpeg 5.1 tarball and the patch in
 the tela tree. Its shared libraries keep FFmpeg 5.1's own sonames
-(libavformat.so.59, libavcodec.so.59, libavutil.so.57) and live in a private
-directory, /usr/$(get_libdir)/tela/codec_gazer, with soname links beside
+(libavformat.so.59, libavcodec.so.59, libavutil.so.57) and live in
+/usr/lib/tela/lib/codec_gazer, with soname links in /usr/lib/tela/lib beside
 libtela.so. They do not collide with the system media-video/ffmpeg, which has
 the newer sonames (.so.62 in this tree) and is what the CLI uses for video
 encoding.

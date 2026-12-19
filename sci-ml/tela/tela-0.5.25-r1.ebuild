@@ -174,9 +174,10 @@ src_configure() {
 	printf '%s\n' "${cuda_archs}" > "${T}/cuda_archs" || die
 
 	local mycmakeargs=(
-		# the install libdir of this system (lib64 on Gentoo multilib), which the CMake
-		# patch uses for the CLI's RPATH
-		-DCMAKE_INSTALL_LIBDIR=$(get_libdir)
+		# The runtime tree keeps upstream's prefix layout (bin/, lib/, assets/): the CMake
+		# patch gives the CLI an ../lib RPATH, and the ComfyUI-Mie-Tela plugin expects
+		# lib/libtela.so beside bin/tela within the runtime root.
+		-DCMAKE_INSTALL_LIBDIR=lib
 		-DCMAKE_CUDA_ARCHITECTURES="${cuda_archs}"
 		-DCMAKE_CUDA_COMPILER="${CUDACXX}"
 		# The engine's own shared libraries stay $ORIGIN so they can be replaced in place;
@@ -186,8 +187,8 @@ src_configure() {
 		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
 		-DTELA_CODEC_GAZER_ROOT="${T}/codec_gazer"
 		# the engine resolves the bundled tokenizer and activation scales from here; the
-		# assets are installed under /usr/share/tela, not in the source tree
-		-DTELA_ASSETS_DIR=/usr/share/${PN}/assets
+		# assets live in the runtime tree, not in the build machine's source tree
+		-DTELA_ASSETS_DIR=/usr/lib/${PN}/assets
 		-DTELA_TESTS=OFF
 		-DTELA_ROOFLINE_BENCH=OFF
 		-DTELA_WARNINGS_AS_ERRORS=OFF
@@ -207,17 +208,26 @@ src_compile() {
 }
 
 src_install() {
-	# native/CMakeLists.txt installs bin/tela and lib/{libtela.so,libtela_w4a4.so}; in the
-	# standard prefix layout the CLI's $ORIGIN/../lib RPATH finds the libraries.
-	dobin "${BUILD_DIR}/tela"
-	dolib.so "${BUILD_DIR}/libtela.so"
-	dolib.so "${BUILD_DIR}/libtela_w4a4.so"
+	# Tela is installed as an upstream-style runtime tree under /usr/lib/tela: bin/tela,
+	# lib/libtela.so, assets/ and presets/ together, the layout upstream's release archives
+	# have and the ComfyUI-Mie-Tela plugin resolves a runtime root from (runtime_root() in its
+	# backend.py). /usr/bin/tela is a symlink for CLI users; the engine resolves its own
+	# executable via /proc/self/exe, so assets and presets are found in the runtime tree.
+	local rt_dir="/usr/lib/${PN}"
 
-	# The codec gazer libraries are a private FFmpeg 5.1 build (libav*.so.59/58/57) that must not
-	# be mixed with the system media-video/ffmpeg (newer sonames, GPL build), so they go in a
-	# private directory. The CLI (and libtela.so) carry $ORIGIN and look for them beside
-	# themselves in the libdir, so the soname links there point at the private directory.
-	local gazer_dir="/usr/$(get_libdir)/${PN}/codec_gazer"
+	exeinto "${rt_dir}/bin"
+	doexe "${BUILD_DIR}/tela"
+	# the shared libraries go beside the executable's ../lib, which is the CLI's RPATH
+	insinto "${rt_dir}/lib"
+	doins "${BUILD_DIR}/libtela.so" "${BUILD_DIR}/libtela_w4a4.so"
+	fperms 0755 "${rt_dir}/lib/libtela.so" "${rt_dir}/lib/libtela_w4a4.so"
+	dosym -r "${rt_dir}/bin/tela" /usr/bin/tela
+
+	# The codec gazer libraries are a private FFmpeg 5.1 build (libav*.so.59/59/57) that must
+	# not be mixed with the system media-video/ffmpeg (newer sonames, GPL build), so they go in
+	# a private directory inside the runtime tree. The CLI and libtela.so carry $ORIGIN and look
+	# for them beside themselves in lib/, so the soname links there point at the private dir.
+	local gazer_dir="${rt_dir}/lib/codec_gazer"
 	local soname real
 	for soname in libavformat libavcodec libavutil; do
 		real=$(readlink -f "${T}/codec_gazer/lib/${soname}.so" 2>/dev/null) || continue
@@ -225,22 +235,25 @@ src_install() {
 		insinto "${gazer_dir}"
 		doins "${real}"
 		fperms 0755 "${gazer_dir}/$(basename "${real}")"
-		# The soname the linker recorded in the engine (libavformat.so.59 etc.), read from
-		# the library itself so the link matches the FFmpeg 5.1 build.
-		dosym "${PN}/codec_gazer/$(basename "${real}")" \
-			"/usr/$(get_libdir)/$(LC_ALL=C readelf -d "${real}" | sed -n 's/.*(SONAME).*\[\(.*\)\]/\1/p')"
+		# the soname the linker recorded in the engine (libavformat.so.59 etc.), read from
+		# the library itself so the link matches the FFmpeg 5.1 build
+		dosym "codec_gazer/$(basename "${real}")" \
+			"${rt_dir}/lib/$(LC_ALL=C readelf -d "${real}" | sed -n 's/.*(SONAME).*\[\(.*\)\]/\1/p')"
 	done
 
-	# The bundled assets (tokenizer, activation scales) and the parameter presets live under
-	# /usr/share/tela, which is where TELA_ASSETS_DIR (passed to CMake) points the engine;
-	# preset lookup uses that directory's ../presets too. The public C headers go with the
-	# other includes. Installing at /usr/assets would match the source layout but break FHS.
-	insinto "/usr/share/${PN}"
+	# The bundled assets (tokenizer, activation scales) and presets live in the runtime tree,
+	# where TELA_ASSETS_DIR (passed to CMake) and the engine's own ../assets lookup point.
+	insinto "${rt_dir}"
 	doins -r "${CMAKE_USE_DIR}"/assets
-	insinto "/usr/share/${PN}"
+	insinto "${rt_dir}"
 	doins -r "${CMAKE_USE_DIR}"/presets
 	insinto /usr/include
 	doins -r "${CMAKE_USE_DIR}"/include/tela
+
+	# The architecture list the build used, for pkg_postinst to report without re-probing the
+	# machine (which may have changed since the build).
+	insinto "${rt_dir}"
+	doins "${T}/cuda_archs"
 
 	# The release root holds the docs; the licence texts (BUSL-1.1 and the codec gazer's
 	# LGPL-2.1) are installed by Portage under /usr/share/licenses/${PF}/.
@@ -249,11 +262,6 @@ src_install() {
 	docinto "${PN}"
 	dodoc "${S}"/docs/cli.md "${S}"/docs/refmod.md
 	dodoc "${FILESDIR}/README.gentoo"
-
-	# The architecture list the build used, for pkg_postinst to report without re-probing the
-	# machine (which may have changed since the build).
-	insinto "/usr/share/${PN}"
-	doins "${T}/cuda_archs"
 }
 
 pkg_postinst() {
@@ -263,7 +271,7 @@ pkg_postinst() {
 	elog "Face with 'huggingface-cli' (or pointed at with TELA_MODELS and COMFYUI_MODELS)."
 	elog
 	local cuda_archs
-	cuda_archs=$(cat "${EROOT}/usr/share/${PN}/cuda_archs" 2>/dev/null)
+	cuda_archs=$(cat "${EROOT}/usr/lib/${PN}/cuda_archs" 2>/dev/null)
 	if [[ -n ${cuda_archs} ]]; then
 		ewarn "The engine was compiled for: ${cuda_archs}. Code for other cards is not"
 		ewarn "included; rebuild with a different CMAKE_CUDA_ARCHITECTURES in /etc/portage/env/${PN}"

@@ -87,7 +87,16 @@ src_install() {
 	#!/bin/sh
 	data_dir=\${XDG_DATA_HOME:-\${HOME}/.local/share}/comfyui
 	mkdir -p "\${data_dir}" || exit 1
-	exec ${EPYTHON} /usr/lib/${PN}/main.py --base-directory "\${data_dir}" "\$@"
+	# System-installed custom nodes (e.g. media-gfx/comfyui-mie-tela) live outside the user's
+	# data directory; each package drops a small yaml file under /etc/comfyui that appends their
+	# custom_nodes directory to the ones ComfyUI loads.
+	extra_args=
+	for conf in /etc/comfyui/extra_model_paths.d/*.yaml; do
+		[ -f "\${conf}" ] || continue
+		extra_args="\${extra_args} --extra-model-paths-config \${conf}"
+	done
+	# shellcheck disable=SC2086
+	exec ${EPYTHON} /usr/lib/${PN}/main.py --base-directory "\${data_dir}" \${extra_args} "\$@"
 	EOF_LAUNCHER
 	dobin "${T}/${PN}"
 }

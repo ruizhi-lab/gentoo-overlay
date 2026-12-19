@@ -41,6 +41,7 @@ PKGS=(
   "net-misc/xorgxrdp|neutrinolabs/xorgxrdp|v|github"
   "sci-ml/kornia-rs|kornia/kornia-rs|v|github"
   "media-gfx/comfyui|Comfy-Org/ComfyUI|v|github"
+  "media-gfx/comfyui-mie-tela|MieMieeeee/ComfyUI-Mie-Tela||github-pyproject"
   # ComfyUI's asset packages follow the exact pins in its requirements.txt, so
   # they are compared with those pins rather than with the newest upstream release.
   "dev-python/comfy-aimdo|comfy-aimdo||comfy-pin"
@@ -252,6 +253,28 @@ if versions:
 ' 2>/dev/null
 }
 
+# Latest version declared by a GitHub repo's pyproject.toml on its default branch.
+# Plugin repos such as MieMieeeee/ComfyUI-Mie-Tela publish neither tags nor releases;
+# the version lives in pyproject.toml only.
+get_pyproject_latest() {
+  local repo="$1"
+  curl "${CURL_ARGS[@]}" "https://raw.githubusercontent.com/${repo}/HEAD/pyproject.toml" \
+    | python3 -c '
+import re,sys
+section = None
+for line in sys.stdin:
+    stripped = line.strip()
+    if stripped.startswith("["):
+        section = stripped
+        continue
+    if section == "[project]":
+        m = re.fullmatch(r"version\s*=\s*[\x27\"]([^\x27\"]+)[\x27\"]", stripped)
+        if m:
+            print(m.group(1))
+            break
+' 2>/dev/null
+}
+
 # Print "name version" for every exact pin in a ComfyUI release's requirements.txt.
 # Names are normalized the way PyPI does (lowercase, runs of -_. become "-").
 get_comfy_pins() {
@@ -428,6 +451,8 @@ lookup_latest() {
       get_latest_stable "$repo" ;;
     github-kimi-desktop)
       get_kimi_desktop_latest "$repo" ;;
+    github-pyproject)
+      get_pyproject_latest "$repo" ;;
     *)
       get_latest_stable "$repo" "$current" ;;
   esac

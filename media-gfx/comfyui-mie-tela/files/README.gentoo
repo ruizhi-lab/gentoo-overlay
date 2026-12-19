@@ -1,0 +1,41 @@
+ComfyUI-Mie-Tela on Gentoo
+==========================
+
+ComfyUI-Mie-Tela is a ComfyUI custom node set for the Tela inference engine
+(sci-ml/tela). It adds nodes for MiniMax-H3 video with audio (FL2VA, Ref2VA,
+FastH3, Viggle Remake), Ideogram 4.6 image generation and editing, and native
+RelayVSR and SeedVR2 upscaling, plus RefMod and continuation helpers.
+
+What this package installs
+--------------------------
+The plugin is installed as a system custom node, not into a user's ComfyUI
+directory:
+
+    /usr/lib/comfyui-mie-tela/custom_nodes/comfyui-mie-tela/
+    /etc/comfyui/extra_model_paths.d/comfyui-mie-tela.yaml
+
+ComfyUI only looks for custom nodes under its base directory
+($XDG_DATA_HOME/comfyui/custom_nodes by default through the Gentoo launcher),
+so the yaml entry appends /usr/lib/comfyui-mie-tela/custom_nodes to ComfyUI's
+custom_nodes search path. The launcher from media-gfx/comfyui-0.49.3-r1
+passes every /etc/comfyui/extra_model_paths.d/*.yaml file to ComfyUI with
+--extra-model-paths-config. On an older comfyui ebuild the plugin is not
+discovered; emerge the -r1 version.
+
+The engine
+----------
+The nodes launch /usr/bin/tela (or load /usr/lib/tela/lib/libtela.so through
+its C ABI) from sci-ml/tela. The plugin finds the system tela on PATH: its
+runtime root becomes /usr/lib/tela, where the assets, presets and libraries
+live. No TELA_EXECUTABLE setting is needed.
+
+The plugin's own runtime installer (the "Update Tela" button and
+install.py) writes into the plugin directory, which is root-owned here. Use
+emerge to update sci-ml/tela instead.
+
+Weights
+-------
+Model weights are still downloaded separately from Hugging Face. The nodes
+list ComfyUI's model folders (diffusion_models, text_encoders, vae, loras,
+upscale_models and so on), so drop weight files there, or point tela at them
+with TELA_MODELS.

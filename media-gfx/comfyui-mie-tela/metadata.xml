@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<name>Ruizhi Zhong</name>
+		<email>ruizhi.zhong88@gmail.com</email>
+	</maintainer>
+	<longdescription>
+		ComfyUI-Mie-Tela is a ComfyUI custom node set that runs the Tela inference
+		engine from ComfyUI: MiniMax-H3 video with audio (FL2VA, Ref2VA, FastH3,
+		Viggle Remake), Ideogram 4.6 image generation and editing, and native
+		RelayVSR and SeedVR2 upscaling. The nodes launch the tela CLI or load
+		libtela.so through its C ABI for sampler integration, model residency and
+		live previews. The tela engine and its weights are installed separately
+		(sci-ml/tela and Hugging Face).
+	</longdescription>
+	<upstream>
+		<remote-id type="github">MieMieeeee/ComfyUI-Mie-Tela</remote-id>
+	</upstream>
+</pkgmetadata>
