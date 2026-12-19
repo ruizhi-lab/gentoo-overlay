@@ -1,0 +1,82 @@
+Tela on Gentoo
+==============
+
+This package installs upstream's `tela` binary and the shared libraries it
+links, from source:
+
+    /usr/bin/tela
+    /usr/include/tela/{engine.h,w4a4_c.h}
+    /usr/$(get_libdir)/libtela.so
+    /usr/$(get_libdir)/libtela_w4a4.so
+    /usr/share/tela/{assets,presets}
+
+`tela` is a bare-metal C++20/CUDA inference engine for MiniMax-H3, Ideogram
+4.6 and native 2D/3D upscaling. It has no HIP backend and needs an NVIDIA GPU
+of the RTX 20 series or newer (sm_75+).
+
+CUDA architectures
+------------------
+The engine is compiled for a list of NVIDIA compute capabilities, and a
+binary without code for a card stops at startup with a message rather than
+running slowly. Set the list with CMAKE_CUDA_ARCHITECTURES in
+/etc/portage/env/tela and pull it in from /etc/portage/package.env:
+
+    # /etc/portage/env/tela
+    CMAKE_CUDA_ARCHITECTURES="89;120"
+
+    # /etc/portage/package.env
+    sci-ml/tela tela
+
+CUDAARCHS in make.conf is honoured too. Without either the build reads the
+compute capability of the cards in the build machine, which is what someone
+building for their own machine wants; the result then only runs there.
+
+The nvcc compiler only accepts a limited range of GCC versions (14 for CUDA
+12.x, 16 for CUDA 13.x). The ebuild selects an acceptable GCC with the
+CUDA eclass's cuda_gccdir and builds every object with it, so a newer
+default GCC in make.conf does not break the build.
+
+The codec gazer
+---------------
+`tela --ref-tokens codec` needs a minimal, patched build of FFmpeg 5.1 (the
+"codec gazer", LGPL-2.1+) that reads H.264 motion vectors and residuals.
+The ebuild builds it from the upstream FFmpeg 5.1 tarball and the patch in
+the tela tree. Its shared libraries keep FFmpeg 5.1's own sonames
+(libavformat.so.59, libavcodec.so.59, libavutil.so.57) and live in a private
+directory, /usr/$(get_libdir)/tela/codec_gazer, with soname links beside
+libtela.so. They do not collide with the system media-video/ffmpeg, which has
+the newer sonames (.so.62 in this tree) and is what the CLI uses for video
+encoding.
+
+Model weights
+-------------
+Weights are not part of the package. 'tela doctor' reports which files are
+missing; download them from Hugging Face, for example:
+
+    huggingface-cli download ideogram-ai/Ideogram-4.6-dev-Comfy \
+      diffusion_models/ideogram_4.6_int8_convrot.safetensors \
+      text_encoders/qwen3vl_8b_int8_convrot.safetensors \
+      vae/flux2-vae.safetensors \
+      --local-dir "${TELA_MODELS:-$HOME/.tela/models}"
+
+tela searches $TELA_MODELS first, then $COMFYUI_MODELS, then the local
+Hugging Face Hub cache.
+
+The server
+----------
+'tela serve' runs an OpenAI-compatible HTTP API with no authentication of
+its own. Bind it to 127.0.0.1 and reach it over SSH port forwarding or a
+VPN; do not expose it to the public internet.
+
+Licence
+-------
+Tela is licensed under the Business Source License 1.1 with an Additional
+Use Grant: free for personal, academic and non-commercial use, and for
+commercial use by individuals and legal entities whose revenue, funding and
+operating budget are all below USD 1,000,000, within the limits in the
+licence. Hosted-API use and larger organisations need a commercial licence
+from the licensor. The full text is installed as
+/usr/share/licenses/tela-*/Tela-BUSL-1.1.
+
+The patched FFmpeg 5.1 codec gazer libraries are LGPL-2.1 or later; their
+licence is installed beside the BUSL text.

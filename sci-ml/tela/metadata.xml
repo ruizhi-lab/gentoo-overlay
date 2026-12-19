@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<name>Ruizhi Zhong</name>
+		<email>ruizhi.zhong88@gmail.com</email>
+	</maintainer>
+	<longdescription>
+		Tela is a single-binary C++20 and CUDA inference engine for
+		MiniMax-H3 (Ref2VA, FL2VA, H3-Image, FastH3, pi-H3 and Viggle Remake),
+		Ideogram 4.6 dev text-to-image and multi-reference image editing, and
+		native 2D/3D upscaling (RelayVSR and SeedVR2). It provides a CLI
+		(tela render, refmod, serve, doctor, quantize), an OpenAI-compatible
+		HTTP server and thin ComfyUI nodes. Model weights are not shipped:
+		they are downloaded separately from Hugging Face.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">sfumato-ai/tela</remote-id>
+	</upstream>
+</pkgmetadata>

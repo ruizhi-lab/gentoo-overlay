@@ -1,0 +1,83 @@
+From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
+Date: Sat, 19 Dec 2026 13:00:00 +0800
+Subject: [PATCH] cmake: app RPATH from CMAKE_INSTALL_LIBDIR, configurable assets dir
+
+Two build-system tweaks for a system installation:
+
+1. The tela-cli executable is installed with the RPATH
+   "$ORIGIN/../lib;$ORIGIN", which assumes the shared libraries live in
+   ../lib. On Gentoo's multilib amd64 layout the 64-bit library directory
+   is lib64 and ../lib is the 32-bit directory, so the codec gazer
+   libraries (libav*.so.59/58/57) installed in lib64 are not found and the
+   CLI stops at startup with "libavformat.so.59: cannot open shared object
+   file". Honour CMAKE_INSTALL_LIBDIR (passed as the portage libdir) and
+   keep "lib" as the fallback for a plain build.
+
+2. The engine looks for its bundled assets through the TELA_ASSETS_DIR
+   compile-time path, hardcoded to the source tree's assets/ directory.
+   Make it a cache variable so an installed package (where the build tree
+   no longer exists) can point the engine at the installed assets.
+
+Upstream-Status: Not submitted (distro packaging details)
+--- a/native/CMakeLists.txt
++++ b/native/CMakeLists.txt
+@@ -28,6 +28,9 @@
+ option(TELA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors on tela targets" OFF)
+ set(TELA_SANITIZER "" CACHE STRING "Optional host sanitizer mode: empty, asan, or tsan")
+ set_property(CACHE TELA_SANITIZER PROPERTY STRINGS "" asan tsan)
++# Directory the bundled assets (tokenizer, activation scales) are installed in and the engine
++# looks them up from. Defaults to the in-tree assets/ for a build from a source checkout.
++set(TELA_ASSETS_DIR "${PROJECT_SOURCE_DIR}/assets" CACHE PATH "Directory holding the bundled assets")
+ 
+ if(TELA_SANITIZER AND NOT MSVC)
+   # Applied after project() so CUDA compiler ABI detection (CUDAHOSTCXX) never inherits host sanitizer runtimes.
+@@ -291,7 +294,7 @@
+ )
+ target_link_libraries(tela_common PUBLIC tela_vram tela_nn tela_gpu tela_plan)
+ target_include_directories(tela_common SYSTEM PRIVATE third_party)
+-target_compile_definitions(tela_common PRIVATE TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
++target_compile_definitions(tela_common PRIVATE TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
+ tela_apply_warnings(tela_common)
+ 
+ add_library(tela_engine_util STATIC
+@@ -302,7 +305,7 @@
+ )
+ target_link_libraries(tela_engine_util PUBLIC tela_common)
+ target_include_directories(tela_engine_util SYSTEM PRIVATE third_party)
+-target_compile_definitions(tela_engine_util PRIVATE TELA_STATIC TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
++target_compile_definitions(tela_engine_util PRIVATE TELA_STATIC TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
+ tela_apply_warnings(tela_engine_util)
+ 
+ add_library(tela_h3_dit STATIC
+@@ -424,7 +427,7 @@
+ )
+ target_link_libraries(tela_ideogram4 PUBLIC tela_qwen3vl tela_engine_util)
+ target_include_directories(tela_ideogram4 SYSTEM PRIVATE third_party)
+-target_compile_definitions(tela_ideogram4 PRIVATE TELA_STATIC TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
++target_compile_definitions(tela_ideogram4 PRIVATE TELA_STATIC TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
+ tela_apply_warnings(tela_ideogram4)
+ 
+ set(TELA_CODEC_GAZER_ROOT "" CACHE PATH "Prefix of patched FFmpeg 5.1 (codec_gazer) libs")
+@@ -480,7 +483,7 @@
+ )
+ target_link_libraries(tela_h3_pipeline PUBLIC tela_h3_dit tela_h3_video_vae tela_h3_audio_vae tela_h3_latent_upscaler tela_qwen3vl tela_engine_util)
+ target_include_directories(tela_h3_pipeline SYSTEM PRIVATE third_party)
+-target_compile_definitions(tela_h3_pipeline PRIVATE TELA_STATIC TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
++target_compile_definitions(tela_h3_pipeline PRIVATE TELA_STATIC TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
+ if(_tela_cg_dir)
+   target_include_directories(tela_h3_pipeline SYSTEM PRIVATE "${_tela_cg_dir}/include")
+   target_compile_definitions(tela_h3_pipeline PRIVATE TELA_HAVE_CODEC_GAZER=1)
+@@ -608,7 +611,12 @@
+   target_link_libraries(${app} PRIVATE tela_engine)
+   tela_apply_warnings(${app})
+   if(UNIX AND NOT APPLE)
+-    set_target_properties(${app} PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN/../lib;$ORIGIN")
++    # Resolve the shared libraries in the install libdir (lib64 on multilib systems).
++    set(_tela_app_libdir "${CMAKE_INSTALL_LIBDIR}")
++    if(NOT _tela_app_libdir)
++      set(_tela_app_libdir "lib")
++    endif()
++    set_target_properties(${app} PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN/../${_tela_app_libdir};$ORIGIN")
+   endif()
+ endforeach()
+ 
