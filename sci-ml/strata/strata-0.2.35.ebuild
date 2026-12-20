@@ -36,10 +36,10 @@ SLOT="0"
 # ~arm64 (the DGX Spark builds) is left out until someone has merged this there: the engine, the
 # reader and the component platform key are all in place, but nothing has run it on that hardware.
 KEYWORDS="~amd64"
-# hy4, inkling, ling32 and qwen4 build the shape engines of the model families the terminal's
-# catalogue offers beside the two Qwen families (components strata-hy4, strata-inkling,
-# strata-ling32 and strata-q4-lite under <components>/shapes/).
-IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4"
+# hy4, inkling, ling32, qwen4 and nemochonk build the shape engines of the model families the
+# terminal's catalogue offers beside the two Qwen families (components strata-hy4, strata-inkling,
+# strata-ling32, strata-q4-lite and strata-nemochonk under <components>/shapes/).
+IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4 +nemochonk"
 REQUIRED_USE="
 	?? ( cuda hip )
 	hip? ( ${ROCM_REQUIRED_USE} )
@@ -188,7 +188,7 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.84 LANGUAGES CXX)` in engine/CMakeLists.txt:
+	# Upstream's project() line is `project(strata VERSION 0.1.85 LANGUAGES CXX)` in engine/CMakeLists.txt:
 	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
 	# the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
@@ -222,6 +222,8 @@ src_configure() {
 	#   qwen4   -> strata-q4-lite (the main engine rebuilt at the q4_lite geometry; since 0.2.34 it
 	#              is the only program in the q4_lite package on every backend, the standalone
 	#              host of engine/src/q4lite is no longer built or packaged)
+	#   nemochonk -> strata-nemochonk (engine/src/nemochonk, its own CMake project, the ncx
+	#              target; CUDA or HIP, see compile_nemochonk)
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
 	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
 	# dispatch) builds nothing but tests here, the engine includes its header-only planner.
@@ -409,6 +411,32 @@ compile_vision() {
 	fi
 }
 
+# The NemoChonk-Nano-95B-A7B engine, engine/src/nemochonk (shape "nemochonk", component
+# strata-nemochonk): a standalone CMake project of its own, built the way upstream's
+# tools/packaging/nemochonk/build.py does. The program a package holds is the "ncx" target, the
+# .strata v3.1 pack runtime (it prints "strata-nemochonk <version>"), staged under that name;
+# ncx does not depend on the libcuda/libcublas link of the main engine's geometry.
+compile_nemochonk() {
+	local src="${ENGINE_S}/src/nemochonk"
+	local -a args=(
+		-DCMAKE_BUILD_TYPE=Release
+		-DNCX_FLEET_RPATH=OFF
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+		-DCMAKE_SKIP_BUILD_RPATH=OFF
+		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
+	)
+	if use cuda; then
+		local archs
+		archs=$(cuda_architectures)
+		args+=( -DCMAKE_CUDA_ARCHITECTURES="${archs}" )
+	else
+		# the standalone project takes the amdgpu_targets_* selection as given; the engine's
+		# hip_backend.cmake validation does not apply to it (it has no STRATA_* HIP checks)
+		args+=( -DNEMOCHONK_HIP=ON "-DCMAKE_HIP_ARCHITECTURES=$(get_amdgpu_flags)" )
+	fi
+	component_cmake_build "${src}" "${WORKDIR}/nemochonk_build" ncx "${args[@]}"
+}
+
 # The Ling-3.2-Air engine, engine/src/ling32: a standalone CMake project (STRATA_BUILD_LING32 only
 # add_subdirectory()s it). Mirrors upstream's tools/packaging/ling32/build_linux.sh: vendored zstd (a
 # release package must not need libzstd.so.1), $ORIGIN RPATH, and for CUDA the engine's architectures
@@ -462,6 +490,7 @@ src_compile() {
 
 	use ling32 && compile_ling32
 	use qwen4 && compile_qwen4
+	use nemochonk && compile_nemochonk
 
 	use vision && compile_vision
 }
@@ -509,13 +538,57 @@ package_engine() {
 		[[ -z ${kqp} ]] || kqp_json=", \"kqp_fix\": ${kqp}"
 	fi
 
+	# 0.2.35 adds NemoChonk. Its BUILD.json is what upstream's tools/packaging/nemochonk/build.py
+	# writes (backend, variant, shape, platform, the CMake arch list and the manifest arch words,
+	# toolkit); the "archs" word is the CMake list string there, not the JSON array the other
+	# components use. The toolkit is the CUDA major the target list needs: cuda13 for sm_75 and
+	# newer, cuda12 for the Pascal / Volta targets below sm_75 that only CUDA 12 compiles.
 	arch_json=$(printf '"%s", ' "${arches[@]}")
+	local arch_field="\"archs\": [${arch_json%, }]"
+	local nemo_json=""
+	if [[ ${shape} == nemochonk ]]; then
+		local toolkit word cmake_archs
+		cmake_archs=""
+		if use hip; then
+			toolkit="rocm"
+			for word in "${arches[@]}"; do
+				cmake_archs+="${cmake_archs:+;}${word}"
+			done
+		elif cuda_archs_below_75 "$(cuda_architectures)"; then
+			toolkit="cuda12"
+			cmake_archs=$(cuda_arch_numbers)
+		else
+			toolkit="cuda13"
+			# sm_90a and sm_120a: the architecture-specific feature set Hopper and Blackwell
+			# targets get in upstream's build.py (75;86;89;90a;120a); the package manifest
+			# records the plain sm_N the terminal matches cards against
+			for word in $(cuda_arch_numbers | tr ';' ' '); do
+				case ${word} in
+					90|100|120) word+="a" ;;
+				esac
+				cmake_archs+="${cmake_archs:+;}${word}"
+			done
+		fi
+		arch_field="\"archs\": \"${cmake_archs}\""
+		local nemo_archs
+		nemo_archs=$(printf '"%s", ' "${arches[@]}")
+		nemo_json=",
+	 \"backend\": \"${backend}\",
+	 \"variant\": \"${toolkit}\",
+	 \"shape\": \"nemochonk\",
+	 \"platform\": \"$(engine_platform)\",
+	 \"model_family\": \"nemochonk-nano-95b-a7b\",
+	 \"toolkit\": \"${toolkit}\",
+	 \"cmake_dialect\": \"pr\",
+	 \"manifest_archs\": [${nemo_archs%, }],
+	 \"ptx_mxf4\": false"
+	fi
 	cat > "${stage}/BUILD.json" <<-EOF || die
 	{
 	 "version": "$(engine_version)",
 	 "source": "Gentoo sci-ml/strata-${PV}",
 	 "portable": true,
-	 "archs": [${arch_json%, }]${vision_json}${kqp_json}
+	 ${arch_field}${vision_json}${kqp_json}${nemo_json}
 	}
 	EOF
 
@@ -536,6 +609,10 @@ package_engine() {
 			# strata-inkling is built with -fopenmp; libgomp is part of the GCC runtime every
 			# Gentoo system has (upstream bundles it with collect_libs.py instead)
 			libgomp.so.*)
+				allow+=( --allow-lib "${lib}" ) ;;
+			# ROCm's own runtime libraries (librocm_sysdeps_*, libLLVM, libamd_comgr_loader) come
+			# from the dev-util/hip stack in CDEPEND; allow the sysdeps their dependencies need
+			libnuma.so.*|libdrm.so.*|libelf.so.*|libudev.so.*|libatomic.so.*|libbz2.so.*|liblzma.so.*|libz.so.*|libzstd.so.*|libLLVM.so.*|libamd_comgr_loader.so.*)
 				allow+=( --allow-lib "${lib}" ) ;;
 		esac
 	done < <(
@@ -591,8 +668,10 @@ package_engine() {
 	local -a shapeargs=()
 	if [[ ${shape} != - ]]; then
 		shapeargs+=( --shape "${shape}" )
-		# Since 0.2.34 package_engine.py refuses strata-q4-lite in every q4_lite package, so
-		# there is no second program to name here: the package holds the main engine alone.
+		# package_engine.py names the entrypoint of a custom shape (hy4, inkling2, ling32,
+		# nemochonk) itself; 0.2.34's q4_lite package holds the main engine alone, so no second
+		# program is named here.
+		[[ ${shape} == nemochonk ]] && shapeargs+=( --entrypoint strata-nemochonk )
 	fi
 	python3 -I "${S}/tools/packaging/package_engine.py" \
 		--src "${stage}" \
@@ -639,7 +718,10 @@ install_terminal() {
 	# strata_control.gguf_preflight imports tools.gguf_reader, and the drafter packer the terminal uses
 	# needs the other two; the install root is on sys.path, so `tools` has to look like a package.
 	insinto "${root}/tools"
-	doins tools/gguf_reader.py tools/strata_tokenizer.py tools/dflash2_pack.py
+	# nemochonk_tokenizer.py (0.2.35) is imported by name from serve/server.py (__import__), so an
+	# import line never names it: it converts the NemoChonk pack's Tekken v15 tokenizer for serve.
+	doins tools/gguf_reader.py tools/strata_tokenizer.py tools/dflash2_pack.py \
+		tools/nemochonk_tokenizer.py
 	insinto "${root}/ref"
 	doins ref/load.py
 
@@ -652,8 +734,12 @@ install_terminal() {
 	# strata_control/drafting.py selects by the computer's language.
 	# qwen4_strp_ranks.bin (0.2.29) carries the calibrated Qwen4 STRP profile that qwen4_family.py
 	# uses on Strix Halo; expert-profile-sycl.bin is the Intel profile selected by Windows Arc adoption.
+	# nemochonk-sources.json and nemochonk-chat_template.jinja (0.2.35) belong to the NemoChonk family:
+	# nemochonk_family.py reads the sources (its release switch is the "released" word there) and
+	# serve/server.py falls back to the bundled chat template when the tokenizer folder has none.
 	doins data/gguf_fingerprints.json data/hy4-sources.json data/inkling-sources.json \
 		data/ling32-sources.json data/ling32-ranks.json data/qwen4-sources.json data/qwen4_strp_ranks.bin \
+		data/nemochonk-sources.json data/nemochonk-chat_template.jinja \
 		data/draft_vocab.bin data/draft_vocab_arabic.bin data/draft_vocab_cyrillic.bin \
 		data/draft_vocab_en.bin data/draft_vocab_fr.bin data/draft_vocab_latin.bin \
 		data/expert-profile.bin data/expert-profile-coder.bin data/expert-profile-sycl.bin
@@ -732,6 +818,14 @@ src_install() {
 		stage_vision "${stage}"
 		package_engine q4_lite "${stage}" "${package_archs[@]}"
 	fi
+	if use nemochonk; then
+		stage="${T}/nemochonk-stage"
+		mkdir -p "${stage}" || die
+		# the component's entrypoint is strata-nemochonk; the standalone project names the target ncx
+		cp "${WORKDIR}/nemochonk_build/ncx" "${stage}/strata-nemochonk" || die
+		chmod 0755 "${stage}/strata-nemochonk" || die
+		package_engine nemochonk "${stage}" "${package_archs[@]}"
+	fi
 
 	use terminal && install_terminal
 
@@ -760,6 +854,7 @@ pkg_postinst() {
 		use inkling && families+=( "Thinking Machines Inkling-2-Mini (strata-inkling)" )
 		use ling32 && families+=( "Ling-3.2-Air (strata-ling32)" )
 		use qwen4 && families+=( "Qwen4-35B-A3B (strata-q4-lite)" )
+		use nemochonk && families+=( "Mistral 5 Nano NemoChonk-Nano-95B-A7B (strata-nemochonk)" )
 		if [[ ${families[@]} ]]; then
 			elog
 			elog "The model list also shows families whose engines are separate components,"
@@ -779,6 +874,7 @@ pkg_postinst() {
 		use inkling || missing+=( inkling )
 		use ling32 || missing+=( ling32 )
 		use qwen4 || missing+=( qwen4 )
+		use nemochonk || missing+=( nemochonk )
 		if [[ ${missing[@]} ]]; then
 			elog
 			ewarn "USE flags disabled: ${missing[*]} - the terminal still lists those model"

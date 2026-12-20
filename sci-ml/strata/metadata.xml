@@ -8,8 +8,8 @@
 	<longdescription>
 		Strata is an inference engine for Qwen3.8-Flash-Next and Qwen3.6-35B-A3B
 		(and, in the terminal's catalogue, Tencent Hy4-Flash, Thinking Machines
-		Inkling-2-Mini, Ling-3.2-Air and Qwen4-35B-A3B) on consumer NVIDIA and AMD
-		hardware, with an
+		Inkling-2-Mini, Ling-3.2-Air, Qwen4-35B-A3B and Mistral 5 Nano
+		NemoChonk-Nano-95B-A7B) on consumer NVIDIA and AMD hardware, with an
 		OpenAI/Anthropic-compatible API served on localhost and a terminal client
 		that picks, verifies and starts the engine.
 		The engine built here runs Qwen3.8-Flash-Next in several GSQ-RCO, Q2_0 and
@@ -20,9 +20,10 @@
 		under the components folder (each behind its own USE flag): Tencent
 		Hy4-Flash (strata-hy4, plus the Hy4-Flash GGUF support in the main engine
 		on CUDA), Thinking Machines Inkling-2-Mini (strata-inkling), Ling-3.2-Air
-		(strata-ling32) and Qwen4-35B-A3B (strata-q4-lite: the q4_lite geometry
-		engine runs every Qwen4 build on CUDA, and HIP additionally carries the
-		standalone .strata host).
+		(strata-ling32), Qwen4-35B-A3B (strata-q4-lite: the q4_lite geometry
+		engine runs every Qwen4 build on CUDA and HIP) and NemoChonk-Nano-95B-A7B
+		(strata-nemochonk: the ncx runtime of engine/src/nemochonk, built for CUDA
+		and HIP).
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.
@@ -35,7 +36,8 @@
 		<flag name="hy4">Build the Tencent Hy4-Flash shape engine (component strata-hy4) and, on CUDA, the Hy4-Flash GGUF support of the main engine</flag>
 		<flag name="inkling">Build the Thinking Machines Inkling-2-Mini shape engine (component strata-inkling)</flag>
 		<flag name="ling32">Build the Ling-3.2-Air shape engine (component strata-ling32)</flag>
-		<flag name="qwen4">Build the Qwen4-35B-A3B shape engine (component strata-q4-lite: the q4_lite geometry engine, plus the standalone .strata host on HIP)</flag>
+		<flag name="qwen4">Build the Qwen4-35B-A3B shape engine (component strata-q4-lite: the q4_lite geometry engine, the only program the package holds on every backend)</flag>
+		<flag name="nemochonk">Build the Mistral 5 Nano NemoChonk-Nano-95B-A7B shape engine (component strata-nemochonk)</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">Niko1221/Strata</remote-id>

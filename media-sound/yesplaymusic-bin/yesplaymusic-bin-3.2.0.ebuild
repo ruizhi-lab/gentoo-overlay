@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit desktop xdg
+inherit desktop optfeature xdg
 
 DESCRIPTION="Desktop music player with a plugin system"
 HOMEPAGE="https://github.com/qier222/YesPlayMusic"
@@ -15,22 +15,23 @@ LICENSE="GPL-3"
 SLOT="0"
 KEYWORDS="-* ~amd64"
 
-# Upstream ships the Flutter AOT snapshot (libapp.so) prebuilt; leave it as built
+# Upstream ships a prebuilt Go binary (native UI built with MyGo); leave it as built
 RESTRICT="mirror strip"
 
-QA_PREBUILT="
-	opt/YesPlayMusic/yesplaymusic
-	opt/YesPlayMusic/lib/*
-"
+QA_PREBUILT="opt/YesPlayMusic/yesplaymusic"
 
-# 3.0.0 is a Flutter rewrite that plays audio through media_kit, which loads libmpv at run time.
+# 3.2.0 replaced the Flutter UI with a Go/MyGo native one that links GTK 4 and
+# loads libmpv at run time. gtk4-layer-shell pulls in gtk:4[wayland]; WebKitGTK
+# 6.0 is only loaded for the plugin web sign-in, an optional plugin feature.
 RDEPEND="
+	gui-libs/gtk:4
+	gui-libs/gtk4-layer-shell
 	media-video/mpv[libmpv]
-	x11-libs/gtk+:3"
+"
 
 src_install() {
 	insinto /opt/YesPlayMusic
-	doins -r yesplaymusic lib data
+	doins yesplaymusic
 	fperms 0755 /opt/YesPlayMusic/yesplaymusic
 
 	dosym ../../opt/YesPlayMusic/yesplaymusic /usr/bin/yesplaymusic
@@ -41,4 +42,6 @@ src_install() {
 
 pkg_postinst() {
 	xdg_pkg_postinst
+
+	optfeature "plugin web sign-in" net-libs/webkit-gtk:6
 }
