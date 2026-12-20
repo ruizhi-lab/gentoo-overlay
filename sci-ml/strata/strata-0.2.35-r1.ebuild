@@ -102,7 +102,10 @@ BDEPEND="
 	terminal? ( ${PYTHON_DEPS} )
 "
 
-PATCHES=( "${FILESDIR}/redact-portage-managed.patch" )
+PATCHES=(
+	"${FILESDIR}/redact-portage-managed.patch"
+	"${FILESDIR}/nemochonk-0.2.35-pascal-oldtc-stubs.patch"
+)
 
 src_prepare() {
 	# cmake_src_prepare applies PATCHES and then eapply_user, which Portage requires of every

@@ -1,0 +1,33 @@
+From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
+Date: Sun, 20 Dec 2026 14:45:00 +0000
+Subject: [PATCH] nemochonk: emit sm_61 stubs for the FP16 grouped-expert kernels
+Upstream-Status: Pending
+
+The FP16 wmma grouped-expert prefill in ncx_oldtc_experts.cuh is only
+implemented for sm_70 and sm_75. The file tries to hide it below
+__CUDA_ARCH__ 700, but nvcc's host pass never defines __CUDA_ARCH__, so
+the host compilation still sees the launcher and its kernel launches while
+the sm_61 device pass emits no definitions for the three kernels. A build
+whose only CUDA target is sm_61 (the Pascal package) therefore fails at
+link time with undefined references to k_group_pairs_h, k_expert_w1_h and
+k_expert_w2_h.
+
+Provide empty definitions of those kernels in the sub-sm_70 device pass so
+the host references have symbols. The architecture table never enables
+grouped_f16 on Pascal, so they are not launched on that hardware.
+
+--- a/engine/src/nemochonk/ncx/ncx_oldtc_experts.cuh
++++ b/engine/src/nemochonk/ncx/ncx_oldtc_experts.cuh
+@@ -23,4 +23,12 @@
+ #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 700
+ static int g_grouped_h_on = 0;
++// The host pass always sees __CUDA_ARCH__ undefined and compiles the full launcher below, which
++// references these kernels. Emit empty definitions in the Pascal device pass so the host link has
++// symbols for them; the arch table never enables grouped_f16 on Pascal, so they are not launched.
++__global__ void k_group_pairs_h(const int*, const int*, int, int*, int*, int*, int*, int*) {}
++__global__ void __launch_bounds__(128) k_expert_w1_h(const ExpDesc*, const int*, const int*, const int*, const int*, const int*,
++                                                     const __nv_bfloat16*, const uint8_t*, int, float*) {}
++__global__ void __launch_bounds__(128) k_expert_w2_h(const ExpDesc*, const int*, const int*, const int*, const int*, const int*,
++                                                     const float*, const uint8_t*, float*) {}
+ static bool launch_expert_pairs_grouped_h(const ExpDesc*, const int*, const int*, int, int, float, const uint8_t*, ExpertScratch&, cudaStream_t) { return false; }
+ #else
