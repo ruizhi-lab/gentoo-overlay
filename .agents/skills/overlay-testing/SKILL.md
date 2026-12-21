@@ -1,6 +1,6 @@
 ---
 name: overlay-testing
-description: Network proxy and Docker build/testing rules for the ruizhi-overlay Gentoo ebuild repository. Use when fetching upstream sources, accessing GitHub, or validating overlay packages in Docker.
+description: Network fetching and Docker build/testing rules for the ruizhi-overlay Gentoo ebuild repository. Use when fetching upstream sources, accessing GitHub or PyPI, using slow-download mirrors, or validating overlay packages in Docker.
 ---
 
 # Network and Docker testing
@@ -8,7 +8,15 @@ description: Network proxy and Docker build/testing rules for the ruizhi-overlay
 - Do not use the proxy by default. Only when a download fails, stalls, or is
   abnormally slow, use the local HTTP proxy `http://127.0.0.1:10808` through
   command environment variables; never hard-code it in an ebuild, `SRC_URI`,
-  or repository file.
+  `Manifest`, or repository file.
+- Some origins are normally very slow from this network, especially PyPI
+  downloads for ComfyUI and the Python/PyTorch stack. For local fetching,
+  dependency inspection, or test setup, use a Chinese mirror (for example a
+  Tsinghua or USTC PyPI mirror) through temporary command environment or tool
+  configuration such as `PIP_INDEX_URL`. Apply the same temporary-mirror
+  approach to other slow ecosystems. Keep committed ebuild `SRC_URI` values on
+  the canonical upstream URLs, and verify versions and checksums against
+  upstream rather than trusting the mirror.
 - Docker containers need `--network host` when they must reach that loopback
   proxy, for example `docker run --network host ...`.
 - Fetch DataGrip and WeChat source archives without the configured proxy.
