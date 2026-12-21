@@ -40,7 +40,7 @@ Upstream-Status: Not submitted (distro packaging details)
  tela_apply_warnings(tela_common)
  
  add_library(tela_engine_util STATIC
-@@ -302,7 +305,7 @@
+@@ -304,7 +307,7 @@
  )
  target_link_libraries(tela_engine_util PUBLIC tela_common)
  target_include_directories(tela_engine_util SYSTEM PRIVATE third_party)
@@ -49,7 +49,7 @@ Upstream-Status: Not submitted (distro packaging details)
  tela_apply_warnings(tela_engine_util)
  
  add_library(tela_h3_dit STATIC
-@@ -424,7 +427,7 @@
+@@ -426,7 +429,7 @@
  )
  target_link_libraries(tela_ideogram4 PUBLIC tela_qwen3vl tela_engine_util)
  target_include_directories(tela_ideogram4 SYSTEM PRIVATE third_party)
@@ -58,7 +58,7 @@ Upstream-Status: Not submitted (distro packaging details)
  tela_apply_warnings(tela_ideogram4)
  
  set(TELA_CODEC_GAZER_ROOT "" CACHE PATH "Prefix of patched FFmpeg 5.1 (codec_gazer) libs")
-@@ -480,7 +483,7 @@
+@@ -482,7 +485,7 @@
  )
  target_link_libraries(tela_h3_pipeline PUBLIC tela_h3_dit tela_h3_video_vae tela_h3_audio_vae tela_h3_latent_upscaler tela_qwen3vl tela_engine_util)
  target_include_directories(tela_h3_pipeline SYSTEM PRIVATE third_party)
@@ -67,7 +67,7 @@ Upstream-Status: Not submitted (distro packaging details)
  if(_tela_cg_dir)
    target_include_directories(tela_h3_pipeline SYSTEM PRIVATE "${_tela_cg_dir}/include")
    target_compile_definitions(tela_h3_pipeline PRIVATE TELA_HAVE_CODEC_GAZER=1)
-@@ -608,7 +611,12 @@
+@@ -613,7 +616,12 @@
    target_link_libraries(${app} PRIVATE tela_engine)
    tela_apply_warnings(${app})
    if(UNIX AND NOT APPLE)

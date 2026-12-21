@@ -104,7 +104,6 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
-	"${FILESDIR}/nemochonk-0.2.35-pascal-oldtc-stubs.patch"
 )
 
 src_prepare() {
@@ -191,7 +190,7 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.85 LANGUAGES CXX)` in engine/CMakeLists.txt:
+	# Upstream's project() line is `project(strata VERSION 0.1.87 LANGUAGES CXX)` in engine/CMakeLists.txt:
 	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
 	# the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
@@ -226,7 +225,8 @@ src_configure() {
 	#              is the only program in the q4_lite package on every backend, the standalone
 	#              host of engine/src/q4lite is no longer built or packaged)
 	#   nemochonk -> strata-nemochonk (engine/src/nemochonk, its own CMake project, the ncx
-	#              target; CUDA or HIP, see compile_nemochonk)
+	#              target; on HIP 0.2.36 builds it from engine/src/nemochonk/hip, see
+	#              compile_nemochonk)
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
 	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
 	# dispatch) builds nothing but tests here, the engine includes its header-only planner.
@@ -414,11 +414,13 @@ compile_vision() {
 	fi
 }
 
-# The NemoChonk-Nano-95B-A7B engine, engine/src/nemochonk (shape "nemochonk", component
-# strata-nemochonk): a standalone CMake project of its own, built the way upstream's
-# tools/packaging/nemochonk/build.py does. The program a package holds is the "ncx" target, the
-# .strata v3.1 pack runtime (it prints "strata-nemochonk <version>"), staged under that name;
-# ncx does not depend on the libcuda/libcublas link of the main engine's geometry.
+# The NemoChonk-Nano-95B-A7B engine (shape "nemochonk", component strata-nemochonk): on CUDA
+# engine/src/nemochonk is a standalone CMake project of its own, built the way upstream's
+# tools/packaging/nemochonk/build.py does. On HIP since 0.2.36 upstream ships the same ncx runtime
+# from the separate engine/src/nemochonk/hip project (CMake dialect "hip", -DNC_HIP_ARCH), because
+# the root project's ncx target does not compile as HIP. The program a package holds is the "ncx"
+# target, the .strata v3.1 pack runtime (it prints "strata-nemochonk <version>"), staged under that
+# name; ncx does not depend on the libcuda/libcublas link of the main engine's geometry.
 compile_nemochonk() {
 	local src="${ENGINE_S}/src/nemochonk"
 	local -a args=(
@@ -433,9 +435,13 @@ compile_nemochonk() {
 		archs=$(cuda_architectures)
 		args+=( -DCMAKE_CUDA_ARCHITECTURES="${archs}" )
 	else
-		# the standalone project takes the amdgpu_targets_* selection as given; the engine's
-		# hip_backend.cmake validation does not apply to it (it has no STRATA_* HIP checks)
-		args+=( -DNEMOCHONK_HIP=ON "-DCMAKE_HIP_ARCHITECTURES=$(get_amdgpu_flags)" )
+		# 0.2.36 builds the Linux HIP package from engine/src/nemochonk/hip; the standalone project
+		# takes the amdgpu_targets_* selection as given and names its output strata-nemochonk.
+		src="${ENGINE_S}/src/nemochonk/hip"
+		args+=(
+			-DNC_HIP_ARCH="$(get_amdgpu_flags)"
+			-DCMAKE_HIP_COMPILER="$(hipconfig -l)/clang++"
+		)
 	fi
 	component_cmake_build "${src}" "${WORKDIR}/nemochonk_build" ncx "${args[@]}"
 }
@@ -543,25 +549,32 @@ package_engine() {
 
 	# 0.2.35 adds NemoChonk. Its BUILD.json is what upstream's tools/packaging/nemochonk/build.py
 	# writes (backend, variant, shape, platform, the CMake arch list and the manifest arch words,
-	# toolkit); the "archs" word is the CMake list string there, not the JSON array the other
-	# components use. The toolkit is the CUDA major the target list needs: cuda13 for sm_75 and
-	# newer, cuda12 for the Pascal / Volta targets below sm_75 that only CUDA 12 compiles.
+	# toolkit, cmake_dialect); the "archs" word is the CMake list string there, not the JSON array
+	# the other components use. CUDA uses the "pr" dialect and the toolkit major the target list
+	# needs: cuda13 for sm_75 and newer, cuda12 for the Pascal / Volta targets below sm_75 that
+	# only CUDA 12 compiles. HIP since 0.2.36 uses the separate engine/src/nemochonk/hip project
+	# (dialect "hip"); the ebuild builds one package over the selected amdgpu_targets_* list, so
+	# it carries no upstream card-family variant.
 	arch_json=$(printf '"%s", ' "${arches[@]}")
 	local arch_field="\"archs\": [${arch_json%, }]"
 	local nemo_json=""
 	if [[ ${shape} == nemochonk ]]; then
-		local toolkit word cmake_archs
+		local toolkit variant word cmake_archs dialect="pr"
 		cmake_archs=""
 		if use hip; then
 			toolkit="rocm"
+			variant=""
+			dialect="hip"
 			for word in "${arches[@]}"; do
 				cmake_archs+="${cmake_archs:+;}${word}"
 			done
 		elif cuda_archs_below_75 "$(cuda_architectures)"; then
 			toolkit="cuda12"
+			variant="${toolkit}"
 			cmake_archs=$(cuda_arch_numbers)
 		else
 			toolkit="cuda13"
+			variant="${toolkit}"
 			# sm_90a and sm_120a: the architecture-specific feature set Hopper and Blackwell
 			# targets get in upstream's build.py (75;86;89;90a;120a); the package manifest
 			# records the plain sm_N the terminal matches cards against
@@ -577,12 +590,12 @@ package_engine() {
 		nemo_archs=$(printf '"%s", ' "${arches[@]}")
 		nemo_json=",
 	 \"backend\": \"${backend}\",
-	 \"variant\": \"${toolkit}\",
+	 \"variant\": \"${variant}\",
 	 \"shape\": \"nemochonk\",
 	 \"platform\": \"$(engine_platform)\",
 	 \"model_family\": \"nemochonk-nano-95b-a7b\",
 	 \"toolkit\": \"${toolkit}\",
-	 \"cmake_dialect\": \"pr\",
+	 \"cmake_dialect\": \"${dialect}\",
 	 \"manifest_archs\": [${nemo_archs%, }],
 	 \"ptx_mxf4\": false"
 	fi
@@ -824,8 +837,13 @@ src_install() {
 	if use nemochonk; then
 		stage="${T}/nemochonk-stage"
 		mkdir -p "${stage}" || die
-		# the component's entrypoint is strata-nemochonk; the standalone project names the target ncx
-		cp "${WORKDIR}/nemochonk_build/ncx" "${stage}/strata-nemochonk" || die
+		# the component's entrypoint is strata-nemochonk; the CUDA target is named ncx, while the
+		# HIP project sets OUTPUT_NAME strata-nemochonk on its ncx target
+		if use hip; then
+			cp "${WORKDIR}/nemochonk_build/strata-nemochonk" "${stage}/strata-nemochonk" || die
+		else
+			cp "${WORKDIR}/nemochonk_build/ncx" "${stage}/strata-nemochonk" || die
+		fi
 		chmod 0755 "${stage}/strata-nemochonk" || die
 		package_engine nemochonk "${stage}" "${package_archs[@]}"
 	fi

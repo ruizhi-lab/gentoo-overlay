@@ -29,7 +29,7 @@ Upstream status: not submitted; Gentoo packaging only.
 ---
 --- a/terminal/strata_cli/cli.py
 +++ b/terminal/strata_cli/cli.py
-@@ -2247,6 +2247,10 @@
+@@ -2268,6 +2268,10 @@
      """The one place the terminal acquires anything: it hands over to the installer (setup.py) of a full Strata
      folder, which is where pip, the engine and the models are fetched. A folder without it (the terminal archive)
      says so and names what to do instead."""
@@ -42,7 +42,7 @@ Upstream status: not submitted; Gentoo packaging only.
          return _error("this folder has no installer (setup.py). Engines, models and updates are installed from a "
 --- a/terminal/strata_cli/update_cmd.py
 +++ b/terminal/strata_cli/update_cmd.py
-@@ -315,6 +315,14 @@
+@@ -319,6 +319,14 @@
      return hardware
  
  
@@ -57,7 +57,7 @@ Upstream status: not submitted; Gentoo packaging only.
  def run(a) -> int:
      from strata_control import acquisition, engine_component as ec, feed as feedmod, signing, updater
      machine = a.output in ("json", "jsonl")
-@@ -326,6 +334,21 @@
+@@ -330,6 +338,21 @@
              print(f"strata: {message}", file=sys.stderr)
          return code
  

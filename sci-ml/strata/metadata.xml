@@ -22,8 +22,8 @@
 		on CUDA), Thinking Machines Inkling-2-Mini (strata-inkling), Ling-3.2-Air
 		(strata-ling32), Qwen4-35B-A3B (strata-q4-lite: the q4_lite geometry
 		engine runs every Qwen4 build on CUDA and HIP) and NemoChonk-Nano-95B-A7B
-		(strata-nemochonk: the ncx runtime of engine/src/nemochonk, built for CUDA
-		and HIP).
+		(strata-nemochonk: the ncx runtime, built from engine/src/nemochonk on
+		CUDA and engine/src/nemochonk/hip on HIP).
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.

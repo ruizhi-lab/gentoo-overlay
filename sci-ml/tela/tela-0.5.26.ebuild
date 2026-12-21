@@ -34,7 +34,7 @@ SLOT="0"
 # Upstream supports NVIDIA RTX 20 series and newer (sm_75+); there is no HIP backend, and the
 # release archives and build scripts are x86_64 only.
 KEYWORDS="~amd64"
-PATCHES=( "${FILESDIR}/tela-0.5.25-libdir-rpath.patch" )
+PATCHES=( "${FILESDIR}/tela-0.5.26-libdir-rpath.patch" )
 
 CUDA_DEP="dev-util/nvidia-cuda-toolkit"
 

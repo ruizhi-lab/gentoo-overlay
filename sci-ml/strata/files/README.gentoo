@@ -134,10 +134,11 @@ all, each behind its own USE flag (all on by default), and installs them under
     nemochonk Mistral 5 Nano NemoChonk-Nano-95B-A7B (Ultra/Compact .strata
              v3.1 packs, a DMTP5 drafter shard, a Vision shard and a Tekken v15
              tokenizer): the component strata-nemochonk (shape nemochonk,
-             engine/src/nemochonk, the ncx pack runtime). It is its own CMake
-             project, not a geometry of the Strata engine, and is built for CUDA
-             and HIP. The model is released in 0.2.35: data/nemochonk-sources.json
-             points at Hugging Face and ModelScope.
+             the ncx pack runtime). It is not a geometry of the Strata engine:
+             CUDA builds the standalone project engine/src/nemochonk, and since
+             0.2.36 HIP builds the separate engine/src/nemochonk/hip project.
+             The model is released in 0.2.35: data/nemochonk-sources.json points
+             at Hugging Face and ModelScope.
 
 `strata update` refuses to fetch or replace them because Portage owns the
 component folder; upgrades come with the package. With one of the flags off the
