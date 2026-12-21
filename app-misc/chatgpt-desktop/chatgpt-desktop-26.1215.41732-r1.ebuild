@@ -78,6 +78,10 @@ QA_PREBUILT="opt/${PN}/*"
 src_prepare() {
 	default
 
+	# Upgrades are merged by Portage, so disable the in-app updater.
+	cp "${FILESDIR}"/codex-launcher usr/lib/chatgpt/codex-launcher || die
+	chmod 0755 usr/lib/chatgpt/codex-launcher || die
+
 	local arch=x64
 
 	# Upstream ships prebuilt node modules for every platform it targets.
@@ -128,6 +132,7 @@ pkg_postinst() {
 	xdg_pkg_postinst
 
 	elog "~/.codex is shared with dev-util/codex, so signing in may update its login state."
+	elog "Upgrades are merged by Portage; the application's own updater is disabled."
 
 	optfeature "Git repository support" dev-vcs/git
 	optfeature "secret/keyring storage" virtual/secret-service

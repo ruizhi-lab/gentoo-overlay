@@ -60,6 +60,11 @@ QA_PREBUILT="*"
 src_prepare() {
 	default
 
+	# The bundled electron-updater would install a downloaded .deb with dpkg or
+	# apt through sudo or pkexec, replacing files that Portage owns.
+	sh "${FILESDIR}"/disable-updater.sh \
+		"opt/Kimi Code/resources/app.asar" || die
+
 	local appdir="opt/Kimi Code"
 
 	# The vendor ships a second copy of the AppStream file inside the
@@ -143,8 +148,7 @@ pkg_postinst() {
 
 	elog "Kimi Code Desktop keeps its sessions and settings in ~/.kimi-code."
 	elog "Set KIMI_CODE_HOME to use another directory."
-	elog "Upgrades are merged by Portage; the application's own updater is not"
-	elog "used for this installation."
+	elog "Upgrades are merged by Portage; the application's own updater is disabled."
 
 	optfeature "system tray icon" dev-libs/libayatana-appindicator
 }

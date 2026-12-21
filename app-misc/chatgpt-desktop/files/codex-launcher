@@ -1,0 +1,4 @@
+#!/bin/sh
+# Upgrades are merged by Portage, so keep the application's updater disabled.
+export CODEX_SPARKLE_ENABLED=false
+exec "$(dirname "$(readlink -f "$0")")/ChatGPT" "$@"
