@@ -101,3 +101,7 @@ load them only when working on the matching package. Read the relevant
 - `.agents/skills/comfyui/SKILL.md` for `media-gfx/comfyui` and its asset and
   runtime dependency packages.
 - `.agents/skills/strata/SKILL.md` for `sci-ml/strata`.
+- `.agents/skills/tela/SKILL.md` for `sci-ml/tela` and
+  `media-gfx/comfyui-mie-tela`.
+- `.agents/skills/tela-icon-theme/SKILL.md` for
+  `x11-themes/tela-icon-theme`.
