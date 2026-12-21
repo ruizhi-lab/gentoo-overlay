@@ -76,6 +76,27 @@ explicitly requires otherwise.
   to `9999` after the fix has landed upstream.
 - Remove obsolete backports when a later release contains the fix.
 
+## Upstream self-updaters
+
+- Portage owns upgrades. If an application ships its own updater (Sparkle,
+  electron-updater, an in-app release check, a distro-specific `.deb` updater,
+  or an upgrade agent), disable it by default so it cannot replace
+  Portage-owned files or run `sudo`, `pkexec`, `dpkg`, or `apt` behind
+  Portage's back.
+- Prefer the application's supported configuration or environment switch. If
+  none exists, remove the updater component or patch its initializer during
+  `src_prepare()`, validating the expected input and calling `die` on a
+  mismatch. For in-place binary patches (for example Electron `app.asar`
+  files), keep the replacement byte length identical so embedded offsets stay
+  valid, and verify exactly one match before editing.
+- Leave user-visible release checks off by default. An opt-in is acceptable
+  only when it reports updates without installing or modifying files outside
+  the user's own data directory.
+- Mention the disabled updater in `pkg_postinst` and keep the mechanism
+  documented in the package ebuild or its skill. Disabling or re-enabling an
+  updater in a published ebuild is a packaging change and needs a revision
+  bump.
+
 ## Network and Docker
 
 - When GitHub access needs a proxy, use the local HTTP proxy
@@ -95,13 +116,16 @@ explicitly requires otherwise.
 ## Package-specific skills
 
 Detailed package notes live in project skills under `.agents/skills/`, so agents
-load them only when working on the matching package. Read the relevant
+load them only when working on the matching package. Keep skills limited to
+cross-package or unusually complex packaging; ordinary package details stay in
+the ebuild comments and general rules stay in this file. Read the relevant
 `SKILL.md` before changing that package:
 
 - `.agents/skills/comfyui/SKILL.md` for `media-gfx/comfyui` and its asset and
   runtime dependency packages.
+- `.agents/skills/pytorch-stack/SKILL.md` for `sci-ml/einops`,
+  `sci-ml/kornia`, `sci-ml/kornia-rs`, `sci-ml/spandrel`,
+  `sci-ml/torchaudio`, `sci-ml/torchsde`, and `dev-python/trampoline`.
 - `.agents/skills/strata/SKILL.md` for `sci-ml/strata`.
 - `.agents/skills/tela/SKILL.md` for `sci-ml/tela` and
   `media-gfx/comfyui-mie-tela`.
-- `.agents/skills/tela-icon-theme/SKILL.md` for
-  `x11-themes/tela-icon-theme`.
