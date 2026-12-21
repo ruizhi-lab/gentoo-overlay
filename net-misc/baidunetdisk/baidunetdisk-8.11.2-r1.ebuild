@@ -57,6 +57,13 @@ RDEPEND="
 
 QA_PREBUILT="*"
 
+src_prepare() {
+	default
+
+	# Upgrades are merged by Portage; disable the built-in update check.
+	sh "${FILESDIR}"/disable-update-check.sh "opt/${PN}/resources/core.asar" || die
+}
+
 src_install() {
 	insinto /opt
 	doins -r opt/"${PN}"

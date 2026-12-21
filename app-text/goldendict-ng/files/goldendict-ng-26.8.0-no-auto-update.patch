@@ -1,0 +1,19 @@
+From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
+Date: 2026-12-21
+Subject: [PATCH] disable the startup release check by default
+Upstream-Status: Pending
+
+The application queries GitHub for the latest release shortly after startup.
+Portage manages upgrades, so do not enable the check by default. Users who
+want it can still turn it on in Preferences.
+--- a/src/config.cc
++++ b/src/config.cc
+@@ -138,7 +138,7 @@
+   pronounceOnLoadMain( false ),
+   pronounceOnLoadPopup( false ),
+   useInternalPlayer( InternalPlayerBackend::anyAvailable() ),
+-  checkForNewReleases( true ),
++  checkForNewReleases( false ),
+   disallowContentFromOtherSites( false ),
+ 
+   zoomFactor( 1 ),

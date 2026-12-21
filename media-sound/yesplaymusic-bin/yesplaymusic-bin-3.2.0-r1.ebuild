@@ -34,7 +34,9 @@ src_install() {
 	doins yesplaymusic
 	fperms 0755 /opt/YesPlayMusic/yesplaymusic
 
-	dosym ../../opt/YesPlayMusic/yesplaymusic /usr/bin/yesplaymusic
+	# Upgrades are merged by Portage; seed updater.json so the first start does
+	# not check for a new release automatically.
+	newbin "${FILESDIR}"/yesplaymusic yesplaymusic
 
 	doicon -s 512 yesplaymusic.png
 	domenu yesplaymusic.desktop

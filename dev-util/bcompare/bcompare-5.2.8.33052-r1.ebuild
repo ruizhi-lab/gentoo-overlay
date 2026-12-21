@@ -168,6 +168,10 @@ src_install() {
 
 	dodoc -r help/*
 
+	# Disable the built-in update check; updates are merged by Portage.
+	insinto /etc
+	doins "${FILESDIR}"/bcompare.conf
+
 	# revdep-rebuild mask
 	insinto /etc/revdep-rebuild
 	echo "SEARCH_DIRS_MASK=\"${BC_LIB}\"" > "${T}/20${PN}"

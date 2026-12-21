@@ -1,0 +1,21 @@
+#!/bin/sh
+# Upgrades are merged by Portage, so disable the automatic update check on the
+# first start. Users can still enable it in the application settings, which
+# rewrites updater.json; an existing file is never replaced.
+
+if [ -n "${XDG_CONFIG_HOME:-}" ]; then
+	config_home=${XDG_CONFIG_HOME}
+else
+	config_home=${HOME}/.config
+fi
+updater_dir="${config_home}/YesPlayMusic-go"
+updater_file="${updater_dir}/updater.json"
+
+if [ ! -e "${updater_file}" ]; then
+	mkdir -p "${updater_dir}" 2>/dev/null || true
+	if [ ! -e "${updater_file}" ]; then
+		printf '%s\n' '{"autoCheck":false}' >"${updater_file}" 2>/dev/null || true
+	fi
+fi
+
+exec /opt/YesPlayMusic/yesplaymusic "$@"

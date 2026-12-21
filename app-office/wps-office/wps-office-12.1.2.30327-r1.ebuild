@@ -127,10 +127,13 @@ src_prepare() {
 	# Drop components that pull in libraries not shippable on Gentoo:
 	#  - libpeony-wpsprint-menu-plugin.so needs the UKUI/Kylin Peony file manager
 	#  - KPacketInstall is a .deb self-installer wanting system Qt5
+	#  - cfgs/wpsupgrade is the self-upgrade agent (hpatchz/patch.py) and its
+	#    file lists; upgrades are merged by Portage instead
 	#  - libFontWatermark.so needs libmysqlclient.so.18
 	#  - lib{et,wpp,wps}uofrw.so are stale UOF read/write shims with no consumers
 	rm -f "${off}"/libpeony-wpsprint-menu-plugin.so || die
 	rm -f "${off}"/KPacketInstall || die
+	rm -rf "${off}"/cfgs/wpsupgrade || die
 	rm -f "${off}"/libFontWatermark.so || die
 	rm -f "${off}"/lib{et,wpp,wps}uofrw.so || die
 

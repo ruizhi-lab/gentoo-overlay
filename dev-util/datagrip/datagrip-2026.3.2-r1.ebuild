@@ -51,6 +51,9 @@ src_prepare() {
 		find . -depth -name "*$arch*" -exec rm -rf -- {} + || die
 	done
 
+	# Disable automatic updates as these are handled through Gentoo's package manager.
+	echo "ide.no.platform.update=Gentoo" >> bin/idea.properties || die
+
 	if use wayland; then
 		echo "-Dawt.toolkit.name=WLToolkit" >> bin/datagrip64.vmoptions
 

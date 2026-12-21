@@ -40,6 +40,8 @@ RDEPEND="
 DEPEND="${RDEPEND}"
 BDEPEND="virtual/pkgconfig"
 
+PATCHES=( "${FILESDIR}"/${PN}-26.8.0-no-auto-update.patch )
+
 src_configure() {
 	local mycmakeargs=(
 		-DWITH_FFMPEG_PLAYER=$(usex ffmpeg ON OFF)
