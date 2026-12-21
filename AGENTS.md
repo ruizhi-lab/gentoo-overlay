@@ -100,6 +100,4 @@ load them only when working on the matching package. Read the relevant
 
 - `.agents/skills/comfyui/SKILL.md` for `media-gfx/comfyui` and its asset and
   runtime dependency packages.
-- `.agents/skills/kwin-effects-glass/SKILL.md` for
-  `kde-misc/kwin-effects-glass`.
 - `.agents/skills/strata/SKILL.md` for `sci-ml/strata`.

@@ -6,8 +6,6 @@
 # Entry format: "category/package|source|version_prefix|type"
 #   type=github:    source is GitHub repo (e.g. "owner/repository")
 #   type=github-date-hyphen: GitHub tag YYYYMMDD-N maps to Gentoo YYYYMMDD.N
-#   type=github-kwin-glass: KWin Glass tag YYYYMMDD-6.8.0-support maps to
-#                           Gentoo YYYYMMDD.6.8.0
 #   type=github-kimi-desktop: Kimi tag kimi-code-desktop@X.Y.Z maps to
 #                             Gentoo X.Y.Z; CLI and canary tags are ignored
 #   type=jetbrains: source is JetBrains product code (e.g. "DG")
@@ -30,7 +28,6 @@ PKGS=(
   "app-text/goldendict-ng|xiaoyifang/goldendict-ng||github-goldendict"
   "app-text/quarto-bin|quarto-dev/quarto-cli|v|github"
   "kde-misc/latte-dock-ng|ruizhi-lab/latte-dock-ng|v|github"
-  "kde-misc/kwin-effects-glass|4v3ngR/kwin-effects-glass||github-kwin-glass"
   "media-fonts/sarasa-gothic|be5invis/Sarasa-Gothic|v|github"
   "media-fonts/sarasa-term-sc-nerd|laishulu/Sarasa-Term-SC-Nerd|v|github"
   "media-sound/yesplaymusic-bin|qier222/YesPlayMusic|v|github"
@@ -443,8 +440,6 @@ lookup_latest() {
       # not look older than the Gentoo-normalized PV and trigger a tags
       # fallback. For example, 20260620.1 maps back to 20260620-1.
       get_latest_stable "$repo" "${current/./-}" ;;
-    github-kwin-glass)
-      get_latest_stable "$repo" "${current%%.*}-${current#*.}-support" ;;
     github-date-iso)
       # The current PV is YYYYMMDD but the release tag is YYYY-MM-DD; avoid
       # the helper's generic current-version fallback comparison here.
@@ -507,15 +502,6 @@ for entry in "${PKGS[@]}"; do
   # as 20260620-1 to the corresponding Gentoo PV 20260620.1 for comparison.
   if [[ "$type" == "github-date-hyphen" ]]; then
     lat="${lat/-/.}"
-  fi
-
-  if [[ "$type" == "github-kwin-glass" ]]; then
-    if [[ "$lat" =~ ^([0-9]{8})-([0-9]+(\.[0-9]+)*)-support$ ]]; then
-      lat="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-    else
-      lookup_error "$pkg" "unrecognised KWin Glass tag ${latest}"
-      continue
-    fi
   fi
 
   # Upstream tags use YYYY-MM-DD while the ebuild PV uses Gentoo's YYYYMMDD.
