@@ -5,11 +5,12 @@ description: Network proxy and Docker build/testing rules for the ruizhi-overlay
 
 # Network and Docker testing
 
-- When GitHub access needs a proxy, use the local HTTP proxy
-  `http://127.0.0.1:10808` through command environment variables; never
-  hard-code it in an ebuild, `SRC_URI`, or repository file.
-- Docker containers need `--network host` to reach that loopback proxy, for
-  example `docker run --network host ...`.
+- Do not use the proxy by default. Only when a download fails, stalls, or is
+  abnormally slow, use the local HTTP proxy `http://127.0.0.1:10808` through
+  command environment variables; never hard-code it in an ebuild, `SRC_URI`,
+  or repository file.
+- Docker containers need `--network host` when they must reach that loopback
+  proxy, for example `docker run --network host ...`.
 - Fetch DataGrip and WeChat source archives without the configured proxy.
 - Prefer read-only bind mounts for this overlay during container builds. Use
   temporary directories for distfiles, Portage state, logs, and generated
