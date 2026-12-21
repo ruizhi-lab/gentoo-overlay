@@ -14,9 +14,6 @@ Preserve unrelated user changes and follow the existing package style.
   `Manifest`. Use `pkgdev manifest` for updates, and run `pkgcheck scan`
   (setting a task-specific `XDG_CACHE_HOME` under `/tmp` if needed),
   `xmllint --noout metadata.xml`, and `git diff --check`.
-- A real source build, preferably in `docker-gentoo:latest`, catches
-  regressions; Docker validation is optional. Never call a configure-only
-  check a successful build.
 - On bumps, remove superseded release ebuilds but keep an intentional live
   `9999` ebuild. Changes to a published ebuild need a revision such as `-r1`;
   this does not apply to unpublished ebuilds still being prepared.
@@ -67,25 +64,13 @@ Preserve unrelated user changes and follow the existing package style.
   the disabled updater in `pkg_postinst`; changing updater behavior in a
   published ebuild needs a revision bump.
 
-## Network and Docker
-
-- Use `http://127.0.0.1:10808` through command environment variables when
-  GitHub access needs the local HTTP proxy; never hard-code it in ebuilds,
-  `SRC_URI`, or repository files. Docker needs `--network host` for the
-  loopback proxy.
-- Fetch DataGrip and WeChat source archives without the configured proxy.
-- Prefer read-only bind mounts for the overlay in container builds; use
-  temporary directories for distfiles, Portage state, logs, and packages.
-- If `docker-gentoo:latest` lacks GURU, register the overlay in a temporary
-  `repos.conf` with `masters = gentoo`; do not change `metadata/layout.conf`,
-  which correctly declares `masters = gentoo guru`.
-
-## Package skills
+## Skills
 
 Detailed notes live in `.agents/skills/<name>/SKILL.md`; load the matching skill
-before editing. Keep skills for cross-package or unusually complex packaging;
+when relevant. Keep skills for cross-package or unusually complex packaging;
 ordinary details stay in ebuild comments.
 
+- `overlay-testing`: proxy and Docker build/testing rules.
 - `comfyui`: `media-gfx/comfyui` and its asset/runtime dependency packages.
 - `pytorch-stack`: `sci-ml/{einops,kornia,kornia-rs,spandrel,torchaudio,torchsde}`,
   `dev-python/trampoline`.
