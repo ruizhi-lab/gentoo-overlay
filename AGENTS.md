@@ -70,7 +70,7 @@ Detailed notes live in `.agents/skills/<name>/SKILL.md`; load the matching skill
 when relevant. Keep skills for cross-package or unusually complex packaging;
 ordinary details stay in ebuild comments.
 
-- `overlay-testing`: proxy and Docker build/testing rules.
+- `overlay-testing`: slow-download mirrors, proxy, and Docker build/testing rules.
 - `comfyui`: `media-gfx/comfyui` and its asset/runtime dependency packages.
 - `pytorch-stack`: `sci-ml/{einops,kornia,kornia-rs,spandrel,torchaudio,torchsde}`,
   `dev-python/trampoline`.
