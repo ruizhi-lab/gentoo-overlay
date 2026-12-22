@@ -201,7 +201,13 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   and `glimmer-sources.json` joins the data files. The guard patch was
   re-derived because `update_cmd.py` grew the Control handoff code; its command
   set is unchanged (the new `--_after-control-update` flag is internal and still
-  runs under the update guard).
+  runs under the update guard). 0.2.38-r1 carries
+  `dense-i8-tc-0.2.38-sm60.patch`: the new W8A8 dense-verify block gated its
+  kernel definitions on `STRATA_DENSE_I8_SM80`, which is 1 in the host pass and
+  0 in device passes below sm_75, so sm_60/sm_61 failed to link the repack
+  kernels. The patch gates it on `!__HIPCC__` only; the runtime major >= 8
+  check and the kernel's `__CUDA_ARCH__ >= 800` body guard still keep it off
+  pre-Ampere cards. Drop the patch when upstream fixes it.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

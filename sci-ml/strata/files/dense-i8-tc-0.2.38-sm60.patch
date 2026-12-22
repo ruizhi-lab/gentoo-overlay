@@ -1,0 +1,29 @@
+From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
+Date: Tue, 22 Dec 2026 20:30:00 +0800
+Subject: [PATCH] dense_i8_tc: define the W8A8 repack kernels in every CUDA pass
+
+The W8A8 dense-verify block was wrapped in STRATA_DENSE_I8_SM80, which is 1
+in the host pass (where __CUDA_ARCH__ is undefined) and 0 in every device pass
+below sm_75. A build for sm_60/sm_61 therefore emitted a call to the
+repack_q8_0_to_row_w8a8_kernel and repack_q6_k_to_row_w8a8_kernel kernels from
+the host pass, while the device passes omitted their definitions, and the
+final link failed with undefined references to both kernels.
+
+Gate the block only on !__HIPCC__ so the device definitions exist for old
+architectures too. dense_i8_tc_w8a8_prepare still checks compute capability
+major >= 8 before launching either kernel, and the row Tensor Core kernel body
+keeps its __CUDA_ARCH__ >= 800 guard, so the added device code is inert on
+pre-Ampere cards.
+
+Upstream status: not submitted; backport for 0.2.38.
+---
+---
+--- a/engine/src/kernels/cuda/dense_i8_tc.cu
++++ b/engine/src/kernels/cuda/dense_i8_tc.cu
+@@ -6755 +6755,5 @@
+-#if !defined(__HIPCC__) && STRATA_DENSE_I8_SM80
++// Build the W8A8 repack kernels in every CUDA pass: the host pass of a build whose device
++// passes are below sm_75 still calls them from dense_i8_tc_w8a8_prepare, while
++// STRATA_DENSE_I8_SM80 is 0 in those device passes. dense_i8_tc_w8a8_prepare itself
++// refuses cards below compute capability 8.0 at run time.
++#if !defined(__HIPCC__)

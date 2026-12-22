@@ -104,11 +104,14 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
+	"${FILESDIR}/dense-i8-tc-0.2.38-sm60.patch"
 )
 
 src_prepare() {
 	# cmake_src_prepare applies PATCHES and then eapply_user, which Portage requires of every
-	# src_prepare(). The patch makes `strata install` and `strata update` refuse under Portage.
+	# src_prepare(). The first patch makes `strata install` and `strata update` refuse under
+	# Portage; the second keeps the main engine linkable when compiling CUDA for architectures
+	# below sm_75.
 	cmake_src_prepare
 }
 
