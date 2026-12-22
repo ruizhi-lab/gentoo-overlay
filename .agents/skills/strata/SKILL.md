@@ -207,7 +207,11 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   0 in device passes below sm_75, so sm_60/sm_61 failed to link the repack
   kernels. The patch gates it on `!__HIPCC__` only; the runtime major >= 8
   check and the kernel's `__CUDA_ARCH__ >= 800` body guard still keep it off
-  pre-Ampere cards. Drop the patch when upstream fixes it.
+  pre-Ampere cards. 0.2.38-r2 adds `ngram-0.2.38-avx2-include.patch`:
+  `bf16_dequant_row`'s new AVX2 branch needs `<immintrin.h>`, but the include
+  was still limited to `__AVX__ && !__AVX2__`, so building with `-march=skylake`
+  or another AVX2 host flag failed on `__m128i`/`__m256i`. Both backports can
+  be dropped when upstream fixes them.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

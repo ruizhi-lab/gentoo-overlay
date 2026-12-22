@@ -105,13 +105,14 @@ BDEPEND="
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
 	"${FILESDIR}/dense-i8-tc-0.2.38-sm60.patch"
+	"${FILESDIR}/ngram-0.2.38-avx2-include.patch"
 )
 
 src_prepare() {
 	# cmake_src_prepare applies PATCHES and then eapply_user, which Portage requires of every
 	# src_prepare(). The first patch makes `strata install` and `strata update` refuse under
-	# Portage; the second keeps the main engine linkable when compiling CUDA for architectures
-	# below sm_75.
+	# Portage; the other two keep the main engine building with CUDA architectures below sm_75
+	# and with AVX2 host compiler flags.
 	cmake_src_prepare
 }
 
