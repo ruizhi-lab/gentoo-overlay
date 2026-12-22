@@ -8,8 +8,9 @@
 	<longdescription>
 		Strata is an inference engine for Qwen3.8-Flash-Next and Qwen3.6-35B-A3B
 		(and, in the terminal's catalogue, Tencent Hy4-Flash, Thinking Machines
-		Inkling-2-Mini, Ling-3.2-Air, Qwen4-35B-A3B and Mistral 5 Nano
-		NemoChonk-Nano-95B-A7B) on consumer NVIDIA and AMD hardware, with an
+		Inkling-2-Mini, Ling-3.2-Air, Qwen4-35B-A3B, Mistral 5 Nano
+		NemoChonk-Nano-95B-A7B and Meta Muse-Glimmer 1.5 30B) on consumer NVIDIA
+		and AMD hardware, with an
 		OpenAI/Anthropic-compatible API served on localhost and a terminal client
 		that picks, verifies and starts the engine.
 		The engine built here runs Qwen3.8-Flash-Next in several GSQ-RCO, Q2_0 and
@@ -21,9 +22,11 @@
 		Hy4-Flash (strata-hy4, plus the Hy4-Flash GGUF support in the main engine
 		on CUDA), Thinking Machines Inkling-2-Mini (strata-inkling), Ling-3.2-Air
 		(strata-ling32), Qwen4-35B-A3B (strata-q4-lite: the q4_lite geometry
-		engine runs every Qwen4 build on CUDA and HIP) and NemoChonk-Nano-95B-A7B
+		engine runs every Qwen4 build on CUDA and HIP), NemoChonk-Nano-95B-A7B
 		(strata-nemochonk: the ncx runtime, built from engine/src/nemochonk on
-		CUDA and engine/src/nemochonk/hip on HIP).
+		CUDA and engine/src/nemochonk/hip on HIP) and Meta Muse-Glimmer 1.5 30B
+		(strata-glimmer: the standalone engine/src/glimmer project, built on
+		CUDA and HIP).
 		The engine is built for one GPU backend (CUDA or ROCm HIP) and installed as
 		an engine component that the terminal verifies against a SHA-256 manifest at
 		every start.
@@ -38,6 +41,7 @@
 		<flag name="ling32">Build the Ling-3.2-Air shape engine (component strata-ling32)</flag>
 		<flag name="qwen4">Build the Qwen4-35B-A3B shape engine (component strata-q4-lite: the q4_lite geometry engine, the only program the package holds on every backend)</flag>
 		<flag name="nemochonk">Build the Mistral 5 Nano NemoChonk-Nano-95B-A7B shape engine (component strata-nemochonk)</flag>
+		<flag name="glimmer">Build the Meta Muse-Glimmer 1.5 30B shape engine (component strata-glimmer)</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">Niko1221/Strata</remote-id>

@@ -36,10 +36,10 @@ SLOT="0"
 # ~arm64 (the DGX Spark builds) is left out until someone has merged this there: the engine, the
 # reader and the component platform key are all in place, but nothing has run it on that hardware.
 KEYWORDS="~amd64"
-# hy4, inkling, ling32, qwen4 and nemochonk build the shape engines of the model families the
+# hy4, inkling, ling32, qwen4, nemochonk and glimmer build the shape engines of the model families the
 # terminal's catalogue offers beside the two Qwen families (components strata-hy4, strata-inkling,
-# strata-ling32, strata-q4-lite and strata-nemochonk under <components>/shapes/).
-IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4 +nemochonk"
+# strata-ling32, strata-q4-lite, strata-nemochonk and strata-glimmer under <components>/shapes/).
+IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4 +nemochonk +glimmer"
 REQUIRED_USE="
 	?? ( cuda hip )
 	hip? ( ${ROCM_REQUIRED_USE} )
@@ -227,6 +227,9 @@ src_configure() {
 	#   nemochonk -> strata-nemochonk (engine/src/nemochonk, its own CMake project, the ncx
 	#              target; on HIP 0.2.36 builds it from engine/src/nemochonk/hip, see
 	#              compile_nemochonk)
+	#   glimmer -> strata-glimmer (engine/src/glimmer, its own CMake project, CUDA or HIP; the
+	#              root project's STRATA_BUILD_GLIMMER option only accepts CUDA, so both backends
+	#              use the standalone project as upstream's tools/packaging/glimmer/build.py does)
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
 	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
 	# dispatch) builds nothing but tests here, the engine includes its header-only planner.
@@ -446,6 +449,35 @@ compile_nemochonk() {
 	component_cmake_build "${src}" "${WORKDIR}/nemochonk_build" ncx "${args[@]}"
 }
 
+# The Meta Muse-Glimmer 1.5 30B engine (shape "glimmer", component strata-glimmer): a standalone
+# CMake project in engine/src/glimmer. The root project's STRATA_BUILD_GLIMMER option requires
+# native CUDA, so HIP builds the same standalone project directly, as upstream's
+# tools/packaging/glimmer/build.py does. The program is strata-glimmer and carries its own vision
+# reader; no strata-vision is packaged with it.
+compile_glimmer() {
+	local -a args=(
+		-DCMAKE_BUILD_TYPE=Release
+		-DGLIMMER_VERSION="$(engine_version)"
+		-DSTRATA_BUILD_TESTS=OFF
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+		-DCMAKE_SKIP_BUILD_RPATH=OFF
+		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
+	)
+	if use cuda; then
+		args+=(
+			-DSTRATA_ENABLE_CUDA=ON
+			-DCMAKE_CUDA_ARCHITECTURES="$(cuda_architectures)"
+		)
+	else
+		args+=(
+			-DSTRATA_ENABLE_HIP=ON
+			-DCMAKE_HIP_ARCHITECTURES="$(get_amdgpu_flags)"
+			-DCMAKE_HIP_COMPILER="$(hipconfig -l)/clang++"
+		)
+	fi
+	component_cmake_build "${ENGINE_S}/src/glimmer" "${WORKDIR}/glimmer_build" strata-glimmer "${args[@]}"
+}
+
 # The Ling-3.2-Air engine, engine/src/ling32: a standalone CMake project (STRATA_BUILD_LING32 only
 # add_subdirectory()s it). Mirrors upstream's tools/packaging/ling32/build_linux.sh: vendored zstd (a
 # release package must not need libzstd.so.1), $ORIGIN RPATH, and for CUDA the engine's architectures
@@ -500,6 +532,7 @@ src_compile() {
 	use ling32 && compile_ling32
 	use qwen4 && compile_qwen4
 	use nemochonk && compile_nemochonk
+	use glimmer && compile_glimmer
 
 	use vision && compile_vision
 }
@@ -685,9 +718,12 @@ package_engine() {
 	if [[ ${shape} != - ]]; then
 		shapeargs+=( --shape "${shape}" )
 		# package_engine.py names the entrypoint of a custom shape (hy4, inkling2, ling32,
-		# nemochonk) itself; 0.2.34's q4_lite package holds the main engine alone, so no second
-		# program is named here.
+		# nemochonk, glimmer) itself; 0.2.34's q4_lite package holds the main engine alone, so no
+		# second program is named here.
 		[[ ${shape} == nemochonk ]] && shapeargs+=( --entrypoint strata-nemochonk )
+		# glimmer's package carries the upstream NOTICE for the model and runtime, as its
+		# verify_pkg.py expects it under licenses/.
+		[[ ${shape} == glimmer ]] && shapeargs+=( --include 'licenses/*' )
 	fi
 	python3 -I "${S}/tools/packaging/package_engine.py" \
 		--src "${stage}" \
@@ -753,9 +789,10 @@ install_terminal() {
 	# nemochonk-sources.json and nemochonk-chat_template.jinja (0.2.35) belong to the NemoChonk family:
 	# nemochonk_family.py reads the sources (its release switch is the "released" word there) and
 	# serve/server.py falls back to the bundled chat template when the tokenizer folder has none.
+	# glimmer-sources.json (0.2.38) is the release switch and source table of the Muse-Glimmer family.
 	doins data/gguf_fingerprints.json data/hy4-sources.json data/inkling-sources.json \
 		data/ling32-sources.json data/ling32-ranks.json data/qwen4-sources.json data/qwen4_strp_ranks.bin \
-		data/nemochonk-sources.json data/nemochonk-chat_template.jinja \
+		data/nemochonk-sources.json data/nemochonk-chat_template.jinja data/glimmer-sources.json \
 		data/draft_vocab.bin data/draft_vocab_arabic.bin data/draft_vocab_cyrillic.bin \
 		data/draft_vocab_en.bin data/draft_vocab_fr.bin data/draft_vocab_latin.bin \
 		data/expert-profile.bin data/expert-profile-coder.bin data/expert-profile-sycl.bin
@@ -847,6 +884,15 @@ src_install() {
 		chmod 0755 "${stage}/strata-nemochonk" || die
 		package_engine nemochonk "${stage}" "${package_archs[@]}"
 	fi
+	if use glimmer; then
+		stage="${T}/glimmer-stage"
+		mkdir -p "${stage}/licenses" || die
+		cp "${WORKDIR}/glimmer_build/strata-glimmer" "${stage}/" || die
+		cp "${S}/LICENSE" "${stage}/licenses/LICENSE-strata.txt" || die
+		cp "${S}/tools/packaging/glimmer/NOTICE-glimmer.txt" \
+			"${stage}/licenses/NOTICE-glimmer.txt" || die
+		package_engine glimmer "${stage}" "${package_archs[@]}"
+	fi
 
 	use terminal && install_terminal
 
@@ -876,6 +922,7 @@ pkg_postinst() {
 		use ling32 && families+=( "Ling-3.2-Air (strata-ling32)" )
 		use qwen4 && families+=( "Qwen4-35B-A3B (strata-q4-lite)" )
 		use nemochonk && families+=( "Mistral 5 Nano NemoChonk-Nano-95B-A7B (strata-nemochonk)" )
+		use glimmer && families+=( "Meta Muse-Glimmer 1.5 30B (strata-glimmer)" )
 		if [[ ${families[@]} ]]; then
 			elog
 			elog "The model list also shows families whose engines are separate components,"
@@ -896,6 +943,7 @@ pkg_postinst() {
 		use ling32 || missing+=( ling32 )
 		use qwen4 || missing+=( qwen4 )
 		use nemochonk || missing+=( nemochonk )
+		use glimmer || missing+=( glimmer )
 		if [[ ${missing[@]} ]]; then
 			elog
 			ewarn "USE flags disabled: ${missing[*]} - the terminal still lists those model"

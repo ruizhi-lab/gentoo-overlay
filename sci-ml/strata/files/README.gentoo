@@ -139,6 +139,13 @@ all, each behind its own USE flag (all on by default), and installs them under
              0.2.36 HIP builds the separate engine/src/nemochonk/hip project.
              The model is released in 0.2.35: data/nemochonk-sources.json points
              at Hugging Face and ModelScope.
+    glimmer  Meta Muse-Glimmer 1.5 30B (GGUF target packs, a DFlash-2 drafter
+             and a ViT-G/14 vision projector): the component strata-glimmer
+             (shape glimmer, the standalone project engine/src/glimmer, built on
+             CUDA and HIP). The root project's STRATA_BUILD_GLIMMER option only
+             accepts CUDA, so both backends build the standalone project.
+             data/glimmer-sources.json releases the family; weights come from
+             the ISTA-DASLab GSQ-RCO, Unsloth and Meta INT4-Q4_K repositories.
 
 `strata update` refuses to fetch or replace them because Portage owns the
 component folder; upgrades come with the package. With one of the flags off the

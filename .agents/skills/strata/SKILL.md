@@ -60,6 +60,15 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
     `package_engine.py` writes the q4_lite capability words (`strata_on_main`,
     plus `strata_q4s_tier` and `strata_spec_long_ctx` on CUDA) into the
     manifest on its own; do not pass `--feature`.
+  - `glimmer` (USE `glimmer`, 0.2.38): Meta Muse-Glimmer 1.5 30B. The component
+    `strata-glimmer` is the standalone project `engine/src/glimmer` (CUDA or
+    HIP; the root project's `STRATA_BUILD_GLIMMER` option accepts CUDA only, so
+    both backends configure the standalone project as upstream's
+    `tools/packaging/glimmer/build.py` does). The program is `strata-glimmer`,
+    its own vision reader is built in, and the package includes
+    `licenses/LICENSE-strata.txt` and `licenses/NOTICE-glimmer.txt` (the
+    upstream `verify_pkg.py` checks the latter). The family is released through
+    `terminal/data/glimmer-sources.json`, which the ebuild installs.
   With a flag off the terminal still lists the family but reports that its
   engine is not installed; keep the ebuild comments, `metadata.xml` and
   `files/README.gentoo` in step with what is actually built.
@@ -182,6 +191,17 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   fences behind `STRATA_HIP_GFX1150`; there is no new CMake option. The guard
   patch still applies unchanged with `patch -p1 --fuzz=0` without offsets, and
   no CLI subcommand was added.
+- 0.2.37 and 0.2.38 add only the Muse-Glimmer family and no new terminal or
+  engine dependency: the engine project reports 0.1.90, the vendored ggml pin
+  and terminal requirements are unchanged, and the new CMake options
+  (`STRATA_CPU_OPT_ZNVER3`, `STRATA_BUILD_GLIMMER`, the deprecated
+  `STRATA_BUILD_MUSE_GLIMMER` alias and the SYCL/metal switches) stay at their
+  defaults. New terminal modules in `strata_control/` (`glimmer_family.py`,
+  `glimmer_fit.py`) and `serve/` (`glimmer_*`, `muse_*`) are installed wholesale,
+  and `glimmer-sources.json` joins the data files. The guard patch was
+  re-derived because `update_cmd.py` grew the Control handoff code; its command
+  set is unchanged (the new `--_after-control-update` flag is internal and still
+  runs under the update guard).
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

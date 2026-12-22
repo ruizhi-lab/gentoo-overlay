@@ -42,8 +42,8 @@ Upstream status: not submitted; Gentoo packaging only.
          return _error("this folder has no installer (setup.py). Engines, models and updates are installed from a "
 --- a/terminal/strata_cli/update_cmd.py
 +++ b/terminal/strata_cli/update_cmd.py
-@@ -319,6 +319,14 @@
-     return hardware
+@@ -425,6 +425,14 @@
+         return 6
  
  
 +def _component_dir_user_owned(path: Path) -> bool:
@@ -55,9 +55,9 @@ Upstream status: not submitted; Gentoo packaging only.
 +
 +
  def run(a) -> int:
+     from strata_cli import handover
      from strata_control import acquisition, engine_component as ec, feed as feedmod, signing, updater
-     machine = a.output in ("json", "jsonl")
-@@ -330,6 +338,21 @@
+@@ -437,6 +445,21 @@
              print(f"strata: {message}", file=sys.stderr)
          return code
  
