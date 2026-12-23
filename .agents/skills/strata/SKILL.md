@@ -69,6 +69,13 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
     `licenses/LICENSE-strata.txt` and `licenses/NOTICE-glimmer.txt` (the
     upstream `verify_pkg.py` checks the latter). The family is released through
     `terminal/data/glimmer-sources.json`, which the ebuild installs.
+  - `dsv41` (USE `dsv41`, 0.2.39): DeepSeek-V4.1-Flash-1214. The component
+    `strata-dsv41` is the standalone project `engine/src/dsv41` (CUDA or HIP),
+    built with `STRATA_BUILD_TESTS=OFF` and the package's `licenses/` included
+    like glimmer's (upstream `verify_pkg.py` checks `licenses/NOTICE-dsv41.txt`).
+    The family is released through `terminal/data/dsv41-sources.json`, which
+    the ebuild installs. Its CMake links libcublas on CUDA and hipBLAS/rocBLAS
+    on HIP, already in `CDEPEND`; no new library dependency is needed.
   With a flag off the terminal still lists the family but reports that its
   engine is not installed; keep the ebuild comments, `metadata.xml` and
   `files/README.gentoo` in step with what is actually built.
@@ -210,8 +217,20 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   pre-Ampere cards. 0.2.38-r2 adds `ngram-0.2.38-avx2-include.patch`:
   `bf16_dequant_row`'s new AVX2 branch needs `<immintrin.h>`, but the include
   was still limited to `__AVX__ && !__AVX2__`, so building with `-march=skylake`
-  or another AVX2 host flag failed on `__m128i`/`__m256i`. Both backports can
-  be dropped when upstream fixes them.
+  or another AVX2 host flag failed on `__m128i`/`__m256i`. Both fixes are
+  upstream in 0.2.40 (the guard is now `!__HIPCC__`, the include is gated on
+  `__AVX__`), so those patches are dropped with the 0.2.38 ebuild.
+- 0.2.39/0.2.40 add the `dsv41` shape family (DeepSeek-V4.1-Flash-1214) and no
+  new terminal or engine dependency. The engine project reports 0.1.92, the
+  vendored ggml pin and terminal requirements are unchanged, and the new root
+  CMake option `STRATA_BUILD_DSV41` (default OFF) is not used because the ebuild
+  configures `engine/src/dsv41` standalone like upstream's
+  `tools/packaging/dsv41/build.py`. New terminal modules (`dsv41_family.py`,
+  `dsv41_fit.py`, `model_delete.py`, `serve/dsv41_kind.py`, `dsml.py`,
+  `ds_pictures.py`) live inside installed package folders, and
+  `dsv41-sources.json` joins the data files. The guard patch was re-derived for
+  the shifted `cli.py` lines; `update_cmd.py` changed only `flush=True` prints,
+  and the guard's command set is unchanged.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

@@ -146,6 +146,12 @@ all, each behind its own USE flag (all on by default), and installs them under
              accepts CUDA, so both backends build the standalone project.
              data/glimmer-sources.json releases the family; weights come from
              the ISTA-DASLab GSQ-RCO, Unsloth and Meta INT4-Q4_K repositories.
+    dsv41    DeepSeek-V4.1-Flash-1214 (5-shard GSQ-RCO direct GGUF, Engram,
+             DSpark-3 drafter and Vision projector): the component
+             strata-dsv41 (shape dsv41, the standalone project engine/src/dsv41,
+             built on CUDA and HIP). data/dsv41-sources.json releases the
+             family; weights come from the ISTA-DASLab and DeepSeek AI
+             repositories.
 
 `strata update` refuses to fetch or replace them because Portage owns the
 component folder; upgrades come with the package. With one of the flags off the

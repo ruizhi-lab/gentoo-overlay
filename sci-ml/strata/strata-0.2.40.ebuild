@@ -36,10 +36,11 @@ SLOT="0"
 # ~arm64 (the DGX Spark builds) is left out until someone has merged this there: the engine, the
 # reader and the component platform key are all in place, but nothing has run it on that hardware.
 KEYWORDS="~amd64"
-# hy4, inkling, ling32, qwen4, nemochonk and glimmer build the shape engines of the model families the
-# terminal's catalogue offers beside the two Qwen families (components strata-hy4, strata-inkling,
-# strata-ling32, strata-q4-lite, strata-nemochonk and strata-glimmer under <components>/shapes/).
-IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4 +nemochonk +glimmer"
+# hy4, inkling, ling32, qwen4, nemochonk, glimmer and dsv41 build the shape engines of the model
+# families the terminal's catalogue offers beside the two Qwen families (components strata-hy4,
+# strata-inkling, strata-ling32, strata-q4-lite, strata-nemochonk, strata-glimmer and
+# strata-dsv41 under <components>/shapes/).
+IUSE="+cuda hip +terminal +vision +hy4 +inkling +ling32 +qwen4 +nemochonk +glimmer +dsv41"
 REQUIRED_USE="
 	?? ( cuda hip )
 	hip? ( ${ROCM_REQUIRED_USE} )
@@ -104,15 +105,11 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
-	"${FILESDIR}/dense-i8-tc-0.2.38-sm60.patch"
-	"${FILESDIR}/ngram-0.2.38-avx2-include.patch"
 )
 
 src_prepare() {
 	# cmake_src_prepare applies PATCHES and then eapply_user, which Portage requires of every
-	# src_prepare(). The first patch makes `strata install` and `strata update` refuse under
-	# Portage; the other two keep the main engine building with CUDA architectures below sm_75
-	# and with AVX2 host compiler flags.
+	# src_prepare(). The patch makes `strata install` and `strata update` refuse under Portage.
 	cmake_src_prepare
 }
 
@@ -234,6 +231,8 @@ src_configure() {
 	#   glimmer -> strata-glimmer (engine/src/glimmer, its own CMake project, CUDA or HIP; the
 	#              root project's STRATA_BUILD_GLIMMER option only accepts CUDA, so both backends
 	#              use the standalone project as upstream's tools/packaging/glimmer/build.py does)
+	#   dsv41   -> strata-dsv41 (engine/src/dsv41, its own CMake project, CUDA or HIP; standalone
+	#              as upstream's tools/packaging/dsv41/build.py configures it)
 	# STRATA_BUILD_SPLIT (the sFNX split engine, OFF) and STRATA_BUILD_BRIDGE (the .strata-bridge cache
 	# translator, a static library and its tests only) stay off; strata_comm (src/comm, expert-parallel
 	# dispatch) builds nothing but tests here, the engine includes its header-only planner.
@@ -482,6 +481,35 @@ compile_glimmer() {
 	component_cmake_build "${ENGINE_S}/src/glimmer" "${WORKDIR}/glimmer_build" strata-glimmer "${args[@]}"
 }
 
+# The DeepSeek-V4.1-Flash-1214 engine (shape "dsv41", component strata-dsv41): a standalone CMake
+# project in engine/src/dsv41, configured directly on CUDA or HIP as upstream's
+# tools/packaging/dsv41/build.py does. The program is strata-dsv41 and carries its own vision
+# reader; no strata-vision is packaged with it.
+compile_dsv41() {
+	local -a args=(
+		-DCMAKE_BUILD_TYPE=Release
+		-DSTRATA_BUILD_TESTS=OFF
+		-DSTRATA_BUILD_ID="gentoo-${PF}"
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+		-DCMAKE_SKIP_BUILD_RPATH=OFF
+		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
+	)
+	if use cuda; then
+		args+=(
+			-DSTRATA_ENABLE_CUDA=ON
+			-DCMAKE_CUDA_ARCHITECTURES="$(cuda_architectures)"
+		)
+	else
+		args+=(
+			-DSTRATA_ENABLE_HIP=ON
+			-DSTRATA_ENABLE_CUDA=OFF
+			-DCMAKE_HIP_ARCHITECTURES="$(get_amdgpu_flags)"
+			-DCMAKE_HIP_COMPILER="$(hipconfig -l)/clang++"
+		)
+	fi
+	component_cmake_build "${ENGINE_S}/src/dsv41" "${WORKDIR}/dsv41_build" strata-dsv41 "${args[@]}"
+}
+
 # The Ling-3.2-Air engine, engine/src/ling32: a standalone CMake project (STRATA_BUILD_LING32 only
 # add_subdirectory()s it). Mirrors upstream's tools/packaging/ling32/build_linux.sh: vendored zstd (a
 # release package must not need libzstd.so.1), $ORIGIN RPATH, and for CUDA the engine's architectures
@@ -537,6 +565,7 @@ src_compile() {
 	use qwen4 && compile_qwen4
 	use nemochonk && compile_nemochonk
 	use glimmer && compile_glimmer
+	use dsv41 && compile_dsv41
 
 	use vision && compile_vision
 }
@@ -722,12 +751,12 @@ package_engine() {
 	if [[ ${shape} != - ]]; then
 		shapeargs+=( --shape "${shape}" )
 		# package_engine.py names the entrypoint of a custom shape (hy4, inkling2, ling32,
-		# nemochonk, glimmer) itself; 0.2.34's q4_lite package holds the main engine alone, so no
-		# second program is named here.
+		# nemochonk, glimmer, dsv41) itself; 0.2.34's q4_lite package holds the main engine
+		# alone, so no second program is named here.
 		[[ ${shape} == nemochonk ]] && shapeargs+=( --entrypoint strata-nemochonk )
-		# glimmer's package carries the upstream NOTICE for the model and runtime, as its
-		# verify_pkg.py expects it under licenses/.
-		[[ ${shape} == glimmer ]] && shapeargs+=( --include 'licenses/*' )
+		# The glimmer and dsv41 packages carry the upstream NOTICE for the model and runtime,
+		# as their verify_pkg.py expects it under licenses/.
+		[[ ${shape} == glimmer || ${shape} == dsv41 ]] && shapeargs+=( --include 'licenses/*' )
 	fi
 	python3 -I "${S}/tools/packaging/package_engine.py" \
 		--src "${stage}" \
@@ -793,10 +822,12 @@ install_terminal() {
 	# nemochonk-sources.json and nemochonk-chat_template.jinja (0.2.35) belong to the NemoChonk family:
 	# nemochonk_family.py reads the sources (its release switch is the "released" word there) and
 	# serve/server.py falls back to the bundled chat template when the tokenizer folder has none.
-	# glimmer-sources.json (0.2.38) is the release switch and source table of the Muse-Glimmer family.
+	# glimmer-sources.json (0.2.38) is the release switch and source table of the Muse-Glimmer family;
+	# dsv41-sources.json (0.2.39) is the same for DeepSeek-V4.1-Flash-1214.
 	doins data/gguf_fingerprints.json data/hy4-sources.json data/inkling-sources.json \
 		data/ling32-sources.json data/ling32-ranks.json data/qwen4-sources.json data/qwen4_strp_ranks.bin \
 		data/nemochonk-sources.json data/nemochonk-chat_template.jinja data/glimmer-sources.json \
+		data/dsv41-sources.json \
 		data/draft_vocab.bin data/draft_vocab_arabic.bin data/draft_vocab_cyrillic.bin \
 		data/draft_vocab_en.bin data/draft_vocab_fr.bin data/draft_vocab_latin.bin \
 		data/expert-profile.bin data/expert-profile-coder.bin data/expert-profile-sycl.bin
@@ -897,6 +928,15 @@ src_install() {
 			"${stage}/licenses/NOTICE-glimmer.txt" || die
 		package_engine glimmer "${stage}" "${package_archs[@]}"
 	fi
+	if use dsv41; then
+		stage="${T}/dsv41-stage"
+		mkdir -p "${stage}/licenses" || die
+		cp "${WORKDIR}/dsv41_build/strata-dsv41" "${stage}/" || die
+		cp "${S}/LICENSE" "${stage}/licenses/LICENSE-strata.txt" || die
+		cp "${S}/tools/packaging/dsv41/NOTICE-dsv41.txt" \
+			"${stage}/licenses/NOTICE-dsv41.txt" || die
+		package_engine dsv41 "${stage}" "${package_archs[@]}"
+	fi
 
 	use terminal && install_terminal
 
@@ -927,6 +967,7 @@ pkg_postinst() {
 		use qwen4 && families+=( "Qwen4-35B-A3B (strata-q4-lite)" )
 		use nemochonk && families+=( "Mistral 5 Nano NemoChonk-Nano-95B-A7B (strata-nemochonk)" )
 		use glimmer && families+=( "Meta Muse-Glimmer 1.5 30B (strata-glimmer)" )
+		use dsv41 && families+=( "DeepSeek-V4.1-Flash-1214 (strata-dsv41)" )
 		if [[ ${families[@]} ]]; then
 			elog
 			elog "The model list also shows families whose engines are separate components,"
@@ -948,6 +989,7 @@ pkg_postinst() {
 		use qwen4 || missing+=( qwen4 )
 		use nemochonk || missing+=( nemochonk )
 		use glimmer || missing+=( glimmer )
+		use dsv41 || missing+=( dsv41 )
 		if [[ ${missing[@]} ]]; then
 			elog
 			ewarn "USE flags disabled: ${missing[*]} - the terminal still lists those model"

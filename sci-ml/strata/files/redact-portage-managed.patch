@@ -29,7 +29,7 @@ Upstream status: not submitted; Gentoo packaging only.
 ---
 --- a/terminal/strata_cli/cli.py
 +++ b/terminal/strata_cli/cli.py
-@@ -2268,6 +2268,10 @@
+@@ -2279,6 +2279,10 @@
      """The one place the terminal acquires anything: it hands over to the installer (setup.py) of a full Strata
      folder, which is where pip, the engine and the models are fetched. A folder without it (the terminal archive)
      says so and names what to do instead."""

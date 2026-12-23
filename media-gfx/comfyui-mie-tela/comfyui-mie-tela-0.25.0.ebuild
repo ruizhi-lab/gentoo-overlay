@@ -8,7 +8,7 @@ HOMEPAGE="https://github.com/MieMieeeee/ComfyUI-Mie-Tela"
 
 # Upstream publishes no tags or releases; the version is the one in pyproject.toml at the
 # release commit, which is pinned in the tarball URL.
-EGIT_COMMIT="c12e7648ae16d2650c567dc0b9ee0ce595aed4ab"
+EGIT_COMMIT="fe821a5652c6861a84fbb2e9606d3c8d1aef0c62"
 SRC_URI="https://github.com/MieMieeeee/ComfyUI-Mie-Tela/archive/${EGIT_COMMIT}.tar.gz -> ${P}.tar.gz"
 S="${WORKDIR}/ComfyUI-Mie-Tela-${EGIT_COMMIT}"
 
