@@ -231,6 +231,25 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   `dsv41-sources.json` joins the data files. The guard patch was re-derived for
   the shifted `cli.py` lines; `update_cmd.py` changed only `flush=True` prints,
   and the guard's command set is unchanged.
+- 0.2.41 adds no catalogue family, data file, terminal module or dependency, so
+  the bump is a rename and a manifest update; the engine project reports
+  0.1.93, the vendored ggml pin and terminal requirements are unchanged, and
+  `cli.py`/`update_cmd.py` did not move, so the guard patch applies unchanged
+  with `patch -p1 --fuzz=0`. Its engine work is the Glimmer Volta (sm_70)
+  fast path — new `glimmer_v70.cu`, `glimmer_tiles70.cu`, `glimmer_attn70.cuh`
+  and `glimmer_prefill70.cuh`, compiled unconditionally but with every kernel
+  body gated on `__CUDA_ARCH__ == 700`, so the empty instantiations still link
+  for sm_60/sm_61; host dispatch is gated twice
+  (`tiles70::has_sm70_device_code()` requires an exact sm_70 card with sm_70
+  device code, and `mat.packed` is only set through `v70::pack_supported()` /
+  `tiles70::kind_of()`), so Pascal cards never enter the Volta path and keep
+  the `k_gqa_flash_prefill_q8` fallback. The same release fixes a Pascal
+  module-load hazard upstream: `nc_kernels.cu` replaces system-scope atomics
+  with `__threadfence_system` + volatile stores below sm_70. The ROCm-10-only
+  `-fno-rtlib-add-rpath` link option (engine and vision reader) does not touch
+  CUDA builds. New terminal code is inside installed package folders
+  (`serve/opencc_filter.py`) or test-only; `settings-register.json` stays
+  test-only.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1

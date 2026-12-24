@@ -17,9 +17,9 @@ AMD64_WHL_TAIL="manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
 DESCRIPTION="Python bindings for Rust computer vision operations (prebuilt wheels)"
 HOMEPAGE="https://github.com/kornia/kornia-rs https://pypi.org/project/kornia-rs/"
 SRC_URI="
-	python_targets_python3_12? ( ${MY_BASE}/1b/01/05a31ef5ed358f9a086626718fb7bafba4a5f60e408ec1bb2309ba307779/${MY_PN}-${PV}-cp312-cp312-${AMD64_WHL_TAIL} )
-	python_targets_python3_13? ( ${MY_BASE}/eb/4c/b7f9a36a6fe174069c9a6f2f6debea49e7c992dcbb8a768a217303ef1b49/${MY_PN}-${PV}-cp313-cp313-${AMD64_WHL_TAIL} )
-	python_targets_python3_14? ( ${MY_BASE}/99/5b/eda16fb41f2321bbb227e53350bad5d1302100dbadb0386f6b1cdac9075b/${MY_PN}-${PV}-cp314-cp314-${AMD64_WHL_TAIL} )
+	python_targets_python3_12? ( ${MY_BASE}/2f/7f/a200b6a13d10e171fd05ac5255fab06e2e5e930a54065a64ffbea89fc780/${MY_PN}-${PV}-cp312-cp312-${AMD64_WHL_TAIL} )
+	python_targets_python3_13? ( ${MY_BASE}/ba/61/cde0882b72551d016d4346f8b28c590c7aef2eb0b9d5fdc448a418db4552/${MY_PN}-${PV}-cp313-cp313-${AMD64_WHL_TAIL} )
+	python_targets_python3_14? ( ${MY_BASE}/46/b0/8dd02cad17a2ca8a02a63cff67334830a2af7e511acc401da7992dc40da2/${MY_PN}-${PV}-cp314-cp314-${AMD64_WHL_TAIL} )
 "
 S="${WORKDIR}"
 

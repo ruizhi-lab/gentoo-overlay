@@ -12,13 +12,10 @@ inherit distutils-r1
 
 DESCRIPTION="Fast kernel library for ComfyUI with multiple compute backends"
 HOMEPAGE="https://github.com/Comfy-Org/comfy-kitchen"
-FLASH_ATTENTION_URI="https://github.com/Dao-AILab/flash-attention/archive"
-FLASH_ATTENTION_COMMIT="979702c87a8713a8e0a5e9fee122b90d2ef13be5"
 CUTLASS_URI="https://github.com/NVIDIA/cutlass/archive"
 CUTLASS_COMMIT="d4b4b494c3c51bf6507e7ab09fbafd1e9fa94f39"
 SRC_URI="
 	https://github.com/Comfy-Org/comfy-kitchen/archive/refs/tags/v${PV}.tar.gz -> ${P}.gh.tar.gz
-	${FLASH_ATTENTION_URI}/${FLASH_ATTENTION_COMMIT}.tar.gz -> flash-attention-979702c.gh.tar.gz
 	${CUTLASS_URI}/${CUTLASS_COMMIT}.tar.gz -> cutlass-d4b4b49.gh.tar.gz
 "
 S="${WORKDIR}/comfy-kitchen-${PV}"
@@ -50,8 +47,9 @@ RESTRICT="test"
 
 src_prepare() {
 	default
-	rmdir third_party/flash-attention third_party/cutlass || die
-	mv "${WORKDIR}/flash-attention-979702c87a8713a8e0a5e9fee122b90d2ef13be5" third_party/flash-attention || die
+	# 0.2.45 dropped the third_party/flash-attention submodule; only cutlass is
+	# still a submodule and must be staged from its pinned distfile.
+	rmdir third_party/cutlass || die
 	mv "${WORKDIR}/cutlass-d4b4b494c3c51bf6507e7ab09fbafd1e9fa94f39" third_party/cutlass || die
 }
 
