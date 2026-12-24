@@ -145,6 +145,15 @@ src_prepare() {
 	patchelf --replace-needed libbz2.so.1.0 libbz2.so.1 \
 		"${off}"/addons/wpscompress/libwpscompress.so || die
 
+	# libksaiengine (a TensorFlow Lite wrapper) NEEDs libksailite.so, but WPS does
+	# not ship that runtime in this channel, and nothing in the package references
+	# either library: the dangling NEEDED only trips portage's unresolved-soname
+	# QA check at merge time. Drop it; die if upstream relinks the library so the
+	# assumption is re-checked instead of silently skipped.
+	grep -q 'libksailite\.so' < <(patchelf --print-needed "${off}"/libksaiengine.so.1.0.0) \
+		|| die "libksaiengine no longer NEEDs libksailite.so; re-check the QA notice"
+	patchelf --remove-needed libksailite.so "${off}"/libksaiengine.so.1.0.0 || die
+
 	# Portage's unresolved-soname QA check inspects each ELF on its own and cannot
 	# see office6/'s core libraries from the addon sub-directories (at runtime the
 	# host process pre-loads them into the global scope). Give every bundled object
