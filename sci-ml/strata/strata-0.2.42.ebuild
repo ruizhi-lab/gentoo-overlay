@@ -191,9 +191,9 @@ engine_platform() {
 
 engine_version() {
 	local ver
-	# Upstream's project() line is `project(strata VERSION 0.1.93 LANGUAGES CXX)` in engine/CMakeLists.txt:
-	# the engine build number, not PV (it lags the tag). A second project() line does not exist, but take
-	# the first anyway.
+	# Upstream's project() line in engine/CMakeLists.txt names the engine build number, not PV: it lags
+	# the tag and moves on its own schedule (0.2.41 ships 0.1.93, 0.2.42 ships 0.1.94). Read it from the
+	# tarball instead of hardcoding it. A second project() line does not exist, but take the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
 		"${ENGINE_S}/CMakeLists.txt" | head -n 1)
 	[[ -n ${ver} ]] || die "could not read the engine version from engine/CMakeLists.txt"
