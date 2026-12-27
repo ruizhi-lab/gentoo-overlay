@@ -192,7 +192,7 @@ engine_platform() {
 engine_version() {
 	local ver
 	# Upstream's project() line in engine/CMakeLists.txt names the engine build number, not PV: it lags
-	# the tag and moves on its own schedule (0.2.41 ships 0.1.93, 0.2.42 ships 0.1.94). Read it from the
+	# the tag and moves on its own schedule (0.2.44 ships 0.1.96). Read it from the
 	# tarball instead of hardcoding it. A second project() line does not exist, but take the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
 		"${ENGINE_S}/CMakeLists.txt" | head -n 1)

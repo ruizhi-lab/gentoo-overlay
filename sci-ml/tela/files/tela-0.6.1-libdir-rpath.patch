@@ -31,16 +31,16 @@ Upstream-Status: Not submitted (distro packaging details)
  
  if(TELA_SANITIZER AND NOT MSVC)
    # Applied after project() so CUDA compiler ABI detection (CUDAHOSTCXX) never inherits host sanitizer runtimes.
-@@ -291,7 +294,7 @@
+@@ -347,7 +350,7 @@
  )
- target_link_libraries(tela_common PUBLIC tela_vram tela_nn tela_gpu tela_plan)
+ target_link_libraries(tela_common PUBLIC tela_nn tela_gpu tela_plan tela_text)
  target_include_directories(tela_common SYSTEM PRIVATE third_party)
 -target_compile_definitions(tela_common PRIVATE TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
 +target_compile_definitions(tela_common PRIVATE TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
  tela_apply_warnings(tela_common)
  
  add_library(tela_engine_util STATIC
-@@ -304,7 +307,7 @@
+@@ -360,7 +363,7 @@
  )
  target_link_libraries(tela_engine_util PUBLIC tela_common)
  target_include_directories(tela_engine_util SYSTEM PRIVATE third_party)
@@ -49,7 +49,7 @@ Upstream-Status: Not submitted (distro packaging details)
  tela_apply_warnings(tela_engine_util)
  
  add_library(tela_h3_dit STATIC
-@@ -426,7 +429,7 @@
+@@ -482,7 +485,7 @@
  )
  target_link_libraries(tela_ideogram4 PUBLIC tela_qwen3vl tela_engine_util)
  target_include_directories(tela_ideogram4 SYSTEM PRIVATE third_party)
@@ -58,7 +58,7 @@ Upstream-Status: Not submitted (distro packaging details)
  tela_apply_warnings(tela_ideogram4)
  
  set(TELA_CODEC_GAZER_ROOT "" CACHE PATH "Prefix of patched FFmpeg 5.1 (codec_gazer) libs")
-@@ -482,7 +485,7 @@
+@@ -546,7 +549,7 @@
  )
  target_link_libraries(tela_h3_pipeline PUBLIC tela_h3_dit tela_h3_video_vae tela_h3_audio_vae tela_h3_latent_upscaler tela_qwen3vl tela_engine_util)
  target_include_directories(tela_h3_pipeline SYSTEM PRIVATE third_party)
@@ -67,7 +67,7 @@ Upstream-Status: Not submitted (distro packaging details)
  if(_tela_cg_dir)
    target_include_directories(tela_h3_pipeline SYSTEM PRIVATE "${_tela_cg_dir}/include")
    target_compile_definitions(tela_h3_pipeline PRIVATE TELA_HAVE_CODEC_GAZER=1)
-@@ -613,7 +616,12 @@
+@@ -679,7 +682,12 @@
    target_link_libraries(${app} PRIVATE tela_engine)
    tela_apply_warnings(${app})
    if(UNIX AND NOT APPLE)

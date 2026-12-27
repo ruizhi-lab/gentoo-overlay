@@ -26,7 +26,7 @@ description: Gentoo overlay packaging rules for sci-ml/tela and its ComfyUI cust
   treats `/usr/lib/tela` as its runtime root, and loads `libtela.so` from
   `lib/`. The previous FHS split (bin in `/usr/bin`, libraries in
   `/usr/lib64`, assets in `/usr/share/tela`) broke that lookup.
-- Keep `files/tela-0.5.26-libdir-rpath.patch` (or its re-derived successor):
+- Keep `files/tela-0.6.1-libdir-rpath.patch` (or its re-derived successor):
   it makes the CLI RPATH follow `CMAKE_INSTALL_LIBDIR` and makes
   `TELA_ASSETS_DIR` a cache variable. Pass `-DCMAKE_INSTALL_LIBDIR=lib`,
   `-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON`, `-DCMAKE_SKIP_BUILD_RPATH=OFF`,

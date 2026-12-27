@@ -250,6 +250,11 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   CUDA builds. New terminal code is inside installed package folders
   (`serve/opencc_filter.py`) or test-only; `settings-register.json` stays
   test-only.
+- 0.2.44 adds no catalogue family, data file or dependency (its Hy4.1-Flash GGUF
+  work runs inside the main engine through the existing `STRATA_BUILD_HY4_FLASH`
+  option); the engine project reports 0.1.96, the vendored ggml pin and terminal
+  requirements are unchanged, and the guard patch applies unchanged with
+  `patch -p1 --fuzz=0` and no offsets.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1
