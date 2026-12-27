@@ -105,6 +105,7 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
+	"${FILESDIR}/hy4-gguf-decode-smem-0.2.44.patch"
 )
 
 src_prepare() {

@@ -254,7 +254,16 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   work runs inside the main engine through the existing `STRATA_BUILD_HY4_FLASH`
   option); the engine project reports 0.1.96, the vendored ggml pin and terminal
   requirements are unchanged, and the guard patch applies unchanged with
-  `patch -p1 --fuzz=0` and no offsets.
+  `patch -p1 --fuzz=0` and no offsets. 0.2.44-r1 adds
+  `hy4-gguf-decode-smem-0.2.44.patch`: `k_moe_gu_gguf_dec<16>` and
+  `k_moe_dn_gguf_dec<16>` put `xs` (49152 B, the full CUDA 48 KB static shared
+  limit) plus `s_iq2`/`s_iq3` (3072 B) in static shared memory and fail `ptxas`
+  with `uses too much shared data (0xcc00 bytes, 0xc000 max)` on `strata-hy4`.
+  The patch makes CUDA read the built-in `gqtab` device codebook fallback
+  instead of the shared copies (leaving `xs` at 0xc000) and leaves the HIP
+  shared copies unchanged. The touched decode kernels are scalar/warp-shuffle
+  code (CUDA WMMA blocks are behind `#if !HY4_CUDA`), so `sm_61` Pascal builds
+  with CUDA 12 and `STRATA_EXPERIMENTAL_SM60=ON` are unaffected.
 - Version bumps follow upstream tags, not the release list. Upstream ships
   patch releases as tags only: `v0.2.7.1` is 127 commits newer than `v0.2.7`
   and is newer than the `v0.2.7` GitHub release, whose notes fold the 0.2.7.1
