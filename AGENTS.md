@@ -11,8 +11,9 @@ repository content (comments, docs, patches, commits, GitHub text) in English.
 - Run `pkgcheck scan` (with a task-specific `XDG_CACHE_HOME` under `/tmp` if
   needed), `xmllint --noout metadata.xml` and `git diff --check`.
 - On bumps, remove superseded release ebuilds but keep intentional live `9999`
-  ebuilds. Editing a published ebuild requires a revision (`-r1`); unpublished
-  ebuilds still being prepared do not.
+  ebuilds. Add a revision (`-r1`) to a published ebuild only when build/install
+  script logic or patches change (or updater behaviour changes); pure Manifest
+  hash corrections and unpublished ebuilds still being prepared do not need one.
 - Add new release packages to `.github/scripts/check-updates.sh` when upstream
   has a reliable machine-readable version source, and test unusual tag-to-PV
   mappings.
