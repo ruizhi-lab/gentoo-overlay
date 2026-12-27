@@ -1,22 +1,18 @@
 # Agent Guidelines
 
-Preserve unrelated user changes and follow the existing package style.
-
-## Language
-
-- Write repository comments, documentation, ebuild and patch comments, commit
-  messages, and GitHub content in English.
+Preserve unrelated user changes, follow existing package style, and write all
+repository content (comments, docs, patches, commits, GitHub text) in English.
 
 ## Overlay workflow
 
-- Use EAPI 8 for new ebuilds unless upstream or Gentoo requires a newer EAPI.
-- Every package needs a valid `metadata.xml` and a current thin, unsigned
-  `Manifest`. Use `pkgdev manifest` for updates, and run `pkgcheck scan`
-  (setting a task-specific `XDG_CACHE_HOME` under `/tmp` if needed),
-  `xmllint --noout metadata.xml`, and `git diff --check`.
-- On bumps, remove superseded release ebuilds but keep an intentional live
-  `9999` ebuild. Changes to a published ebuild need a revision such as `-r1`;
-  this does not apply to unpublished ebuilds still being prepared.
+- Use EAPI 8 for new ebuilds unless upstream or Gentoo requires newer. Every
+  package needs a valid `metadata.xml` and a current thin, unsigned `Manifest`
+  updated with `pkgdev manifest`.
+- Run `pkgcheck scan` (with a task-specific `XDG_CACHE_HOME` under `/tmp` if
+  needed), `xmllint --noout metadata.xml` and `git diff --check`.
+- On bumps, remove superseded release ebuilds but keep intentional live `9999`
+  ebuilds. Editing a published ebuild requires a revision (`-r1`); unpublished
+  ebuilds still being prepared do not.
 - Add new release packages to `.github/scripts/check-updates.sh` when upstream
   has a reliable machine-readable version source, and test unusual tag-to-PV
   mappings.
@@ -25,54 +21,51 @@ Preserve unrelated user changes and follow the existing package style.
 
 ## Dependencies and USE flags
 
-- Verify dependency names, versions, and USE requirements from authoritative
-  upstream docs/build metadata and the Gentoo or GURU tree; do not guess.
-- Use `BDEPEND` for build-host tools, `DEPEND` for headers/libraries, and
-  `RDEPEND` for runtime requirements. Check inherited eclasses first
-  (`ecm.eclass` already supplies `extra-cmake-modules`), and prefer global USE
-  names (`X`, not a local `x11`).
+- Verify dependency names, versions and USE requirements from authoritative
+  upstream docs/build metadata and Gentoo or GURU; never guess.
+- Use `BDEPEND` for build-host tools, `DEPEND` for headers/libraries and `RDEPEND`
+  for runtime requirements. Check inherited eclasses first (`ecm.eclass` already
+  supplies `extra-cmake-modules`) and prefer global USE names (`X`, not `x11`).
 - For Wayland-first packages with optional X11 support, use
-  `IUSE="+wayland X"` and an appropriate `REQUIRED_USE` unless upstream
-  requires a different arrangement.
+  `IUSE="+wayland X"` with suitable `REQUIRED_USE` unless upstream requires
+  otherwise.
 
 ## Patches
 
 - Make deterministic source edits in `src_prepare()`, not `src_compile()`.
-  Checked `sed` substitutions are fine for small build-flag changes; call
-  `die` on an unexpected input. USE-derived desktop-entry edits may use
-  validated `sed` during install; complete replacement desktop files belong
-  under `files/` and use `newmenu`.
-- Keep compatibility fixes as patch files under `files/` applied via
-  `PATCHES`, not ad-hoc `sed`. Patch headers need purpose, author/date, a
-  `[PATCH]` subject, and upstream status or source.
-- Generate hunks against the exact release tarball and verify with
-  `patch --dry-run --fuzz=0`. Backports normally apply only to affected release
-  ebuilds and are removed when superseded.
+  Checked `sed` with `die` on unexpected input is fine for small build-flag
+  changes (and validated `sed` for USE-derived desktop edits at install);
+  complete replacement desktop files belong in `files/` via `newmenu`.
+- Keep compatibility fixes as patch files under `files/` in `PATCHES`, not ad-hoc
+  `sed`. Headers need purpose, author/date, `[PATCH]` subject and upstream
+  status/source. Generate hunks against the exact release tarball, verify with
+  `patch --dry-run --fuzz=0`, and drop backports when superseded.
 
 ## Upstream self-updaters
 
-- Portage owns upgrades. Disable application-bundled updaters by default
-  (Sparkle, electron-updater, in-app release checks, `.deb` or upgrade agents)
-  so they cannot replace Portage-owned files or invoke `sudo`, `pkexec`,
-  `dpkg`, or `apt`.
-- Prefer the application's configuration or environment switch; otherwise
-  remove the updater or patch its initializer in `src_prepare()` with checked
-  input and `die` on a mismatch. In-place binary patches (such as Electron
-  `app.asar`) must preserve replacement byte length and match exactly once.
-- Leave release checks off by default; allow opt-in only when they report
-  updates without changing files outside the user's data directory. Mention
-  the disabled updater in `pkg_postinst`; changing updater behavior in a
-  published ebuild needs a revision bump.
+- Portage owns upgrades. Disable bundled updaters by default (Sparkle,
+  electron-updater, in-app self-update release checks, `.deb` or upgrade agents)
+  so they cannot replace Portage-owned files or invoke `sudo`, `pkexec`, `dpkg`
+  or `apt`.
+- Prefer upstream config/env switches; otherwise remove the updater or patch its
+  initializer in `src_prepare()` with checked input and `die` on mismatch.
+  In-place binary patches (e.g. Electron `app.asar`) must match exactly once and
+  preserve replacement byte length.
+- Keep release checks off by default (opt-in only when they merely report and
+  never write outside user data), mention the disabled updater in `pkg_postinst`,
+  and revbump published ebuilds when changing updater behaviour.
 
 ## Skills
 
-Detailed notes live in `.agents/skills/<name>/SKILL.md`; load the matching skill
-when relevant. Keep skills for cross-package or unusually complex packaging;
-ordinary details stay in ebuild comments.
-
-- `overlay-testing`: slow-download mirrors, proxy, and Docker build/testing rules.
-- `comfyui`: `media-gfx/comfyui` and its asset/runtime dependency packages.
-- `pytorch-stack`: `sci-ml/{einops,kornia,kornia-rs,spandrel,torchaudio,torchsde}`,
-  `dev-python/trampoline`.
-- `strata`: `sci-ml/strata`.
-- `tela`: `sci-ml/tela`, `media-gfx/comfyui-mie-tela`.
+- Load matching notes in `.agents/skills/<name>/SKILL.md` (`overlay-testing`,
+  `comfyui`, `pytorch-stack`, `strata`, `tela`) when relevant. Use skills for
+  cross-package or unusually complex packaging; ordinary details belong in
+  ebuild comments.
+- Skills are version-independent references for future upgrades: dependency
+  compatibility, build/configure contracts, packaging layout and patch strategy.
+  Do not append per-release changelogs or "version X added Y" history, and do not
+  hardcode pins or minimum versions that merely describe the current release;
+  read current pins from ebuilds and upstream metadata at bump time. Update
+  existing rules in place, delete obsolete details, and distil bump lessons into
+  general rules without release-version bindings. Version-specific findings
+  belong in commit messages, patches or ebuild comments.

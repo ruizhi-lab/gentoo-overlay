@@ -37,8 +37,12 @@ description: Gentoo overlay packaging rules for media-gfx/comfyui and its pinned
 - `CUDA_HOME` defaults to `${EPREFIX}/opt/cuda`, where
   `dev-util/nvidia-cuda-toolkit` installs. Otherwise `setup.py` searches `PATH` and
   `/usr/local/cuda` only.
-- `nvcc` accepts host GCC only up to the `GCC_MAX_VER` of its toolkit: 14 for CUDA
-  12.9.2 and 16 for CUDA 13.4.1 in the Gentoo tree. Check the toolkit ebuild when a
-  build stops with "unsupported GNU version".
+- `nvcc` accepts host GCC only up to the toolkit's maximum supported version
+  (`GCC_MAX_VER` / compatibility list in the Gentoo `nvidia-cuda-toolkit` build).
+  On a CUDA toolkit bump, check that limit and the GCC selected for nvcc; do not
+  assume the host default GCC works when builds stop with "unsupported GNU version".
+- Keep CUDA architecture feature suffixes aligned with upstream `setup.py`'s
+  arch mapping (e.g. family-specific `f` targets on Blackwell, `a` on Hopper) as
+  upstream's policy evolves, rather than pinning suffix rules to a toolkit version.
 - Keep the notices in `pkg_setup` and `pkg_postinst` of the comfy-kitchen ebuild in
   step with this behaviour.

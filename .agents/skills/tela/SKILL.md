@@ -5,113 +5,126 @@ description: Gentoo overlay packaging rules for sci-ml/tela and its ComfyUI cust
 
 # Tela packaging notes
 
-- Package locations: `sci-ml/tela` is the CUDA inference engine and
-  `media-gfx/comfyui-mie-tela` is its ComfyUI custom node set. They are a
-  paired package: keep the runtime-tree layout that the plugin resolves.
-- Tela has no HIP backend. It targets NVIDIA RTX 20 series and newer (sm_75+),
-  its release archives and build scripts are x86_64 only, and the ebuild is
-  `KEYWORDS="~amd64"`. Do not add a HIP path or unsupported keywords.
+- `sci-ml/tela` is the CUDA inference engine and `media-gfx/comfyui-mie-tela` its
+  paired ComfyUI custom node set. Keep the runtime-tree layout the plugin resolves.
+- Tela has no HIP backend: it targets NVIDIA RTX 20 series and newer (sm_75+), its
+  release archives and build scripts are x86_64 only, so keep `KEYWORDS="~amd64"`
+  and do not add a HIP path or extra keywords.
 
-## Runtime tree and plugin integration
+## sci-ml/tela: runtime tree and build
 
-- Install `sci-ml/tela` as an upstream-style runtime tree under
-  `/usr/lib/tela`:
-  - `/usr/lib/tela/bin/tela`
-  - `/usr/lib/tela/lib/{libtela.so,libtela_w4a4.so}`
-  - `/usr/lib/tela/lib/codec_gazer/...`
-  - `/usr/lib/tela/assets/` and `/usr/lib/tela/presets/`
-  - `/usr/include/tela/{engine.h,w4a4_c.h}`
-  - `/usr/bin/tela` as a symlink to `/usr/lib/tela/bin/tela`
-- Keep the runtime tree layout. `comfyui-mie-tela` finds `tela` on `PATH`,
-  treats `/usr/lib/tela` as its runtime root, and loads `libtela.so` from
-  `lib/`. The previous FHS split (bin in `/usr/bin`, libraries in
-  `/usr/lib64`, assets in `/usr/share/tela`) broke that lookup.
-- Keep `files/tela-0.6.1-libdir-rpath.patch` (or its re-derived successor):
-  it makes the CLI RPATH follow `CMAKE_INSTALL_LIBDIR` and makes
-  `TELA_ASSETS_DIR` a cache variable. Pass `-DCMAKE_INSTALL_LIBDIR=lib`,
-  `-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON`, `-DCMAKE_SKIP_BUILD_RPATH=OFF`,
-  `'-DCMAKE_INSTALL_RPATH=$ORIGIN'`, and
-  `-DTELA_ASSETS_DIR=/usr/lib/${PN}/assets`. Re-derive the patch and rename it
-  when bumping, since both the release and `9999` ebuild use it.
-- Build only `tela-cli libtela.so tela_w4a4`. Do not build `tela-bench` (needs
-  NVML) or `tela-validate` (test utility). Copy the built files with `doexe`
-  and `doins`; do not call `cmake --install`.
-- `media-gfx/comfyui-mie-tela` installs its nodes as a system custom node, not
-  in a user's ComfyUI directory:
-  - `/usr/lib/comfyui-mie-tela/custom_nodes/comfyui-mie-tela/`
-  - `/etc/comfyui/extra_model_paths.d/comfyui-mie-tela.yaml`
-- The yaml entry adds `/usr/lib/comfyui-mie-tela/custom_nodes` to ComfyUI's
-  `custom_nodes` search path. The ComfyUI launcher (`media-gfx/comfyui`
-  0.49.3-r1 and newer) passes every yaml file in that directory with
-  `--extra-model-paths-config`; do not copy nodes into the user's profile.
-- Do not run or package the plugin's own runtime installer (`install.py` or
-  the "Update Tela" button) as a supported path: the plugin directory is
-  root-owned and updates go through `emerge`. The plugin launches the system
-  `/usr/bin/tela`; no `TELA_EXECUTABLE` setting is needed.
-
-## Version bumps and update tracking
-
-- `sci-ml/tela` keeps both the release ebuild and
-  `tela-9999.ebuild` (git-r3, `EGIT_BRANCH=main`). The release tarball comes
-  from the `v${PV}` tag, and the FFmpeg 5.1 codec gazer tarball is a separate
-  distfile used by both ebuilds.
-- `media-gfx/comfyui-mie-tela` upstream publishes no tags or releases. Pin the
-  release commit with `EGIT_COMMIT`, use the version from `pyproject.toml`,
-  and update it through the `github-pyproject` lookup in
-  `.github/scripts/check-updates.sh`.
-- `media-gfx/comfyui-mie-tela` installs only `*.py`, `*.json`,
-  `pyproject.toml`, `js/`, and `example_workflows/`. Do not install the
-  README screenshots under `assets/`. Its `RDEPEND` is `media-gfx/comfyui`,
-  `media-video/ffmpeg`, and `sci-ml/tela`; Python dependencies come from
-  ComfyUI and its dependency tree.
+- Install an upstream-style runtime tree under `/usr/lib/tela`:
+  - `bin/tela` (with `/usr/bin/tela` symlinked to it via `dosym -r`)
+  - `lib/{libtela.so,libtela_w4a4.so}` plus `lib/codec_gazer/...`
+  - `assets/` and `presets/`
+  - headers in `/usr/include/tela/`
+  - the resolved CUDA architecture list in `/usr/lib/tela/cuda_archs` for
+    `pkg_postinst`
+  The plugin finds `tela` on `PATH`, treats `/usr/lib/tela` as its runtime root
+  and loads `lib/libtela.so` from it; the binary resolves its own assets through
+  `/proc/self/exe`. Do not split back into lib64/share paths.
+- Keep the CMake patch making the CLI `INSTALL_RPATH` follow
+  `CMAKE_INSTALL_LIBDIR` and turning `TELA_ASSETS_DIR` into a cache variable:
+  - Both the release ebuild and `tela-9999.ebuild` reference it from `PATCHES`;
+    when bumping, re-derive its hunks against the new `native/CMakeLists.txt`,
+    rename the patch file, update both `PATCHES` entries, and verify with
+    `patch -p1 --fuzz=0 --dry-run`. Inspect CMake's `target_compile_definitions`
+    lines on bump because new static libraries can change which targets receive
+    `TELA_ASSETS_DIR`.
+  - Pass `-DCMAKE_INSTALL_LIBDIR=lib`, `-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON`,
+    `-DCMAKE_SKIP_BUILD_RPATH=OFF`, `'-DCMAKE_INSTALL_RPATH=$ORIGIN'` and
+    `-DTELA_ASSETS_DIR=/usr/lib/${PN}/assets`, plus `-DTELA_TESTS=OFF`,
+    `-DTELA_ROOFLINE_BENCH=OFF` and `-DTELA_WARNINGS_AS_ERRORS=OFF` (check option
+    names still exist upstream).
+- Build only `tela-cli libtela.so tela_w4a4` with `cmake_build` (the CLI target is
+  `tela-cli` with `OUTPUT_NAME tela`, so pass `libtela.so` to name the shared
+  library target). Do not build `tela-bench` (needs NVML) or `tela-validate` (test
+  utility), and never `cmake --install`. Copy `${BUILD_DIR}/tela`,
+  `libtela.so` and `libtela_w4a4.so` with `doexe`/`doins` and set library perms
+  `0755`.
+- Check `native/CMakeLists.txt` and `THIRD_PARTY_NOTICES.txt` on bump for newly
+  bundled libraries, output targets or renamed docs/headers; confirm every file
+  named in `src_install` (`README.md`, `THIRD_PARTY_NOTICES.txt`, `docs/...`,
+  `assets`, `presets`, `include/tela`) still exists.
 
 ## CUDA and toolchain
 
-- Choose CUDA architectures from `CMAKE_CUDA_ARCHITECTURES` (for example in
-  `/etc/portage/env/tela`) or `CUDAARCHS`; if neither is set, read the build
-  host's GPU compute capabilities with `nvidia-smi` and fail if that does not
-  answer. Cache the resolved list in `_TELA_CUDA_ARCHS` so configure and
-  `pkg_postinst` see the same value; install it as
-  `/usr/lib/tela/cuda_archs` and report it in `pkg_postinst`. Never hardcode a
-  GPU model or architecture list in the ebuild.
-- Use `cuda_gccdir` and build every C and C++ object with the same GCC that
-  nvcc accepts (`CC`, `CXX`, `CUDAHOSTCXX`); mixing the default compiler's
-  libstdc++ with nvcc's compiler breaks linking. Keep `CUDACXX` from
-  `tc-getPROG ... nvcc` and `CUDA_DEP="dev-util/nvidia-cuda-toolkit"` in
-  `BDEPEND`, `DEPEND`, and `RDEPEND` as upstream needs.
-- `RDEPEND` also needs `x11-drivers/nvidia-drivers` at runtime, and
-  `media-video/ffmpeg` is the CLI's media helper for video encoding and
-  reference media handling.
+- Resolve CUDA architectures from `CMAKE_CUDA_ARCHITECTURES` (e.g. in
+  `/etc/portage/env/tela`) or `CUDAARCHS`; if unset or `native`, query
+  `nvidia-smi --query-gpu=compute_cap --format=csv,noheader` (converting `12.0` to
+  `120`) and `die` with a clear message if it fails. Cache the result in
+  `_TELA_CUDA_ARCHS` so configure and `pkg_postinst` use the same value, write it
+  to `${T}/cuda_archs` and install it as `cuda_archs`. Never hardcode a GPU model
+  or architecture list in the ebuild.
+- Use `cuda_gccdir` and build all C/C++ objects with that same GCC (`CC`, `CXX`,
+  `CUDAHOSTCXX` under `local -x`) so libstdc++ ABI matches nvcc's host compiler;
+  keep `CUDACXX` from `tc-getPROG CUDACXX nvcc`. Verify host GCC compatibility
+  whenever the CUDA toolkit is upgraded.
+- `dev-util/nvidia-cuda-toolkit` belongs in `BDEPEND`, `DEPEND` and `RDEPEND`
+  (libcudart/libcublasLt are linked at run time); `x11-drivers/nvidia-drivers`
+  and `media-video/ffmpeg` are also runtime dependencies. Use `cuda_add_sandbox`
+  and `addpredict "/dev/char/"` as in the ebuild.
 
 ## Codec gazer (private FFmpeg 5.1)
 
-- `tela --ref-tokens codec` needs the minimal patched FFmpeg 5.1 "codec gazer"
-  (LGPL-2.1+). Fetch `https://ffmpeg.org/releases/ffmpeg-5.1.tar.bz2` as a
-  distfile and apply the patch shipped in the tela tree at
-  `native/third_party/ffmpeg_gazer/ffmpeg-5.1.patch` during `src_unpack()` to
-  a separate `FFMPEG_S` tree, never to `${S}`.
-- Build it as upstream's `scripts/build_codec_gazer.sh` does: shared, PIC,
-  minimal, in a private `${T}/codec_gazer` prefix. Its shared libraries keep
-  FFmpeg 5.1 sonames (`libavformat.so.59`, `libavcodec.so.59`,
-  `libavutil.so.57`) and must not collide with the system
-  `media-video/ffmpeg`. Install the real files under
-  `/usr/lib/tela/lib/codec_gazer` and put soname links beside `libtela.so` in
-  `/usr/lib/tela/lib`, reading each soname from the built library with
-  `readelf`.
-- Keep the codec gazer's `-fPIC`, `$ORIGIN` rpath, minimal configure switches,
-  and the `TELA_CODEC_GAZER_ROOT` CMake setting in step with upstream.
+- `--ref-tokens codec` needs the minimal patched FFmpeg 5.1 (LGPL-2.1+) fetched
+  as the separate distfile `https://ffmpeg.org/releases/ffmpeg-5.1.tar.bz2`.
+  Apply `${S}/native/third_party/ffmpeg_gazer/ffmpeg-5.1.patch` to `FFMPEG_S`
+  (`ffmpeg-5.1`) inside `src_unpack()` after checking the file exists — never
+  patch the tela `${S}` tree with it.
+- Diff upstream's `scripts/build_codec_gazer.sh` on each bump for changed
+  configure flags or enabled decoders/demuxers. Build shared, PIC (`-fPIC` in
+  CFLAGS/CXXFLAGS), minimal, installed to private `${T}/codec_gazer`, with
+  FFmpeg's own `./configure` (not `econf`). Keep the `$ORIGIN` rpath appended to
+  `ffbuild/config.mak` and `-DTELA_CODEC_GAZER_ROOT="${T}/codec_gazer"`.
+- Keep FFmpeg 5.1 sonames (`libavformat.so.59`, `libavcodec.so.59`,
+  `libavutil.so.57`) away from system `media-video/ffmpeg`: install real library
+  files under `/usr/lib/tela/lib/codec_gazer` (`fperms 0755`) and place symlinks in
+  `/usr/lib/tela/lib` pointing to `codec_gazer/<file>`, naming each link from the
+  SONAME read with `readelf -d` rather than hardcoding filenames.
 
-## Licence and notices
+## Licensing, docs and Portage ownership
 
-- Tela is `BUSL-1.1` (custom `licenses/Tela-BUSL-1.1`), the patched codec
-  gazer is LGPL-2.1+ (`licenses/Tela-CodecOPSD-FFmpeg-2.1`), and bundled
-  components are MIT, BSD-3, and Apache-2.0. Keep the licence texts installed
-  under `/usr/share/licenses/${PF}/` and keep `LICENSE` accurate.
-- Keep `files/README.gentoo`, `pkg_postinst`, and `metadata.xml` in step with
-  the actual package: model weights are not shipped (point users at
-  `tela doctor`, `TELA_MODELS`, and `COMFYUI_MODELS`), the codec gazer and
-  runtime tree layout are package-specific, and `tela serve` has no
-  authentication and must not be exposed publicly.
-- `sci-ml/tela` is listed in `.github/install-skip.txt` because CI's stage3
-  image lacks cmake, ninja, and the CUDA toolkit. Keep that entry until CI can
-  provide the build dependencies.
+- Engine license is `BUSL-1.1` (`licenses/Tela-BUSL-1.1`); codec gazer is
+  `LGPL-2.1+` (`licenses/Tela-CodecOPSD-FFmpeg-2.1`); bundled third-party code
+  adds MIT/BSD/Apache notices. Keep `LICENSE` and installed notices in step with
+  `THIRD_PARTY_NOTICES.txt` and `native/third_party/`.
+- Keep `files/README.gentoo` and `pkg_postinst` accurate: model weights are not
+  shipped (`tela doctor`, `TELA_MODELS`, `COMFYUI_MODELS`); `pkg_postinst` warns
+  about the compiled `cuda_archs` and that `tela serve` is an unauthenticated HTTP
+  API that must stay on localhost/VPN; state the BUSL-1.1 commercial-use terms.
+
+## media-gfx/comfyui-mie-tela: packaging and tracking
+
+- Upstream tags are not published reliably (and release detection may compare
+  releases rather than commits): pin the release commit in `EGIT_COMMIT` using
+  the commit that sets `version = "..."` in `pyproject.toml` (`gh api
+  repos/MieMieeeee/ComfyUI-Mie-Tela/commits?path=pyproject.toml`), use that value
+  as PV, and keep `SRC_URI` pointing at the GitHub commit archive with explicit
+  `S`. Keep the `github-pyproject` lookup in `.github/scripts/check-updates.sh`.
+- Check installed file globs and docs against the tarball on bump: install
+  `./*.py`, `./*.json`, `./pyproject.toml`, `./js` and `./example_workflows` into
+  `/usr/lib/${PN}/custom_nodes/${PN}`; do not install README screenshots in
+  `assets/` or test-only folders (check whether folders such as `locales/` are
+  referenced at runtime or only by `tests/` before adding them). Only run
+  `dodoc` on markdown files verified present.
+- Keep `RDEPEND` on `media-gfx/comfyui`, `media-video/ffmpeg` and `sci-ml/tela`
+  (Python packages like torch, numpy, safetensors, av and PIL come from ComfyUI's
+  dependency tree — verify new imports against that tree before adding deps).
+- Write `/etc/comfyui/extra_model_paths.d/comfyui-mie-tela.yaml` pointing
+  `custom_nodes` at `/usr/lib/${PN}/custom_nodes`; the ComfyUI launcher passes
+  every yaml in that directory via `--extra-model-paths-config`. Do not install
+  into user profiles.
+- Portage owns Tela and the plugin directory: never run or enable the plugin's
+  runtime installer or "Update Tela" download path as a supported update route.
+  The plugin launches system `/usr/bin/tela` (no `TELA_EXECUTABLE` needed).
+  On bump, check `prestartup_script.py`, `install.py`, `runtime_node.py` and
+  `runtime_release.json` for changes to offline startup backups, runtime version
+  pins, ABI expectations (`abi` in `runtime_release.json` vs `engine.h`) or
+  management-blocker logic; if `runtime_release.json` recommends a newer engine
+  ABI than `sci-ml/tela` provides, bump `sci-ml/tela` together with the plugin.
+
+## Tracking exclusions
+
+- `sci-ml/tela` is listed in `.github/install-skip.txt` because CI's stage3 lacks
+  cmake, ninja and CUDA. Keep that entry until CI provides those build deps.
