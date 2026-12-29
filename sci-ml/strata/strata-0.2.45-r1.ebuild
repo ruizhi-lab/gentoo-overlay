@@ -105,6 +105,7 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
+	"${FILESDIR}/hy4-mtp-topk-default-args.patch"
 )
 
 src_prepare() {

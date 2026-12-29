@@ -152,7 +152,10 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   into code whose kernels were not compiled, and kernels whose bodies are gated
   off must still have linkable symbols. Watch AVX2 host paths: intrinsic headers
   such as `<immintrin.h>` and intrinsics must be enabled for `__AVX2__` too, so
-  builds with `-march=skylake` or other AVX2 host flags do not fail.
+  builds with `-march=skylake` or other AVX2 host flags do not fail. Kernel
+  launch helpers such as `hipLaunchKernelGGL` route through a function-pointer
+  wrapper (`gpu_launch`) that does not carry default arguments: pass every
+  parameter explicitly at call sites.
 
 ## Component metadata and BUILD.json
 
