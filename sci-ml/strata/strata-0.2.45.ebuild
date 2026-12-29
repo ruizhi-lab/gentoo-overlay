@@ -105,12 +105,11 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
-	"${FILESDIR}/hy4-gguf-decode-smem-0.2.44.patch"
 )
 
 src_prepare() {
 	# cmake_src_prepare applies PATCHES and then eapply_user, which Portage requires of every
-	# src_prepare(). The patch makes `strata install` and `strata update` refuse under Portage.
+	# src_prepare(). The guard patch makes component-writing commands refuse under Portage.
 	cmake_src_prepare
 }
 
@@ -193,7 +192,7 @@ engine_platform() {
 engine_version() {
 	local ver
 	# Upstream's project() line in engine/CMakeLists.txt names the engine build number, not PV: it lags
-	# the tag and moves on its own schedule (0.2.44 ships 0.1.96). Read it from the
+	# the tag and moves on its own schedule (0.2.45 ships 0.1.97). Read it from the
 	# tarball instead of hardcoding it. A second project() line does not exist, but take the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
 		"${ENGINE_S}/CMakeLists.txt" | head -n 1)
@@ -546,10 +545,25 @@ compile_qwen4() {
 		-DCMAKE_SKIP_BUILD_RPATH=OFF
 		'-DCMAKE_INSTALL_RPATH=$ORIGIN'
 	)
+	local -a extra=()
+
+	if use cuda; then
+		# upstream's build_cuda_linux.sh q4_lite gate: Linux q4_lite CUDA packages build with a
+		# 128-row verify/batch window and package_engine records verify_max_t=128 for KQP defaults.
+		extra+=( -DSTRATA_WINDOW_MAX_T=128 )
+	elif use hip; then
+		# upstream's build_hip_linux.sh enables STRATA_HALO_Q4_BUILD for q4_lite packages covering
+		# gfx1151 (Strix Halo); qwen4_family.py now defaults STRATA_HALO_Q4 on for that card.
+		local hip_archs
+		hip_archs=" $(get_amdgpu_flags | tr ';' ' ') "
+		if [[ ${hip_archs} == *" gfx1151 "* ]]; then
+			extra+=( -DSTRATA_HALO_Q4_BUILD=ON )
+		fi
+	fi
 
 	# the main engine at the q4_lite geometry
 	component_cmake_build "${ENGINE_S}" "${WORKDIR}/q4lite_engine_build" strata \
-		"${STRATA_ENGINE_CMAKE_ARGS[@]}" "${rpath[@]}" -DSTRATA_GEOMETRY=q4_lite
+		"${STRATA_ENGINE_CMAKE_ARGS[@]}" "${rpath[@]}" "${extra[@]}" -DSTRATA_GEOMETRY=q4_lite
 }
 
 src_compile() {
@@ -614,6 +628,32 @@ package_engine() {
 		[[ -z ${kqp} ]] || kqp_json=", \"kqp_fix\": ${kqp}"
 	fi
 
+	# build_cuda_linux.sh and build_hip_linux.sh also write verify_max_t and kv_stream_chunk_guard
+	# from `strata --build-info` into BUILD.json: kqp_default.py's KQP default refuses an NVIDIA or
+	# B70 package whose verify_max_t key is missing. Compute the exact CMake STRATA_VERIFY_MAX_T
+	# value without executing the target binary (compile_qwen4 passes STRATA_WINDOW_MAX_T=128 on
+	# CUDA; the default "auto" is 8 on CUDA, and 64 on a gfx1200/gfx1201-only HIP build with
+	# gfx1201 present, else 16 on HIP; STRATA_BW_Q4_BUILD is OFF by default).
+	local window_json=""
+	if [[ ${shape} == - || ${shape} == q4_lite ]]; then
+		local wmax a all_gfx12=yes has_gfx1201=no
+		if [[ ${shape} == q4_lite ]] && use cuda; then
+			wmax=128
+		elif use hip; then
+			wmax=16
+			for a in "${arches[@]}"; do
+				[[ ${a} == gfx1201 ]] && has_gfx1201=yes
+				[[ ${a} == gfx1200 || ${a} == gfx1201 ]] || all_gfx12=no
+			done
+			if [[ ${has_gfx1201} == yes && ${all_gfx12} == yes ]]; then
+				wmax=64
+			fi
+		else
+			wmax=8
+		fi
+		window_json=", \"verify_max_t\": ${wmax}, \"kv_stream_chunk_guard\": true"
+	fi
+
 	# 0.2.35 adds NemoChonk. Its BUILD.json is what upstream's tools/packaging/nemochonk/build.py
 	# writes (backend, variant, shape, platform, the CMake arch list and the manifest arch words,
 	# toolkit, cmake_dialect); the "archs" word is the CMake list string there, not the JSON array
@@ -671,7 +711,7 @@ package_engine() {
 	 "version": "$(engine_version)",
 	 "source": "Gentoo sci-ml/strata-${PV}",
 	 "portable": true,
-	 ${arch_field}${vision_json}${kqp_json}${nemo_json}
+	 ${arch_field}${vision_json}${kqp_json}${window_json}${nemo_json}
 	}
 	EOF
 
@@ -801,13 +841,20 @@ install_terminal() {
 		rm -f "${ED}${root}/${mod}"/test_*.py || die
 	done
 
-	# strata_control.gguf_preflight imports tools.gguf_reader, and the drafter packer the terminal uses
-	# needs the other two; the install root is on sys.path, so `tools` has to look like a package.
+	# The install root is on sys.path, so `tools` resolves as a namespace package (tools/ has no
+	# __init__.py upstream). Keep tools/packaging/package_terminal.py's TOOLS_SUBSET complete:
+	# download_source.py is imported as `from tools import download_source` by update_cmd.py,
+	# updater.py, feed.py, pictures.py and drafting_fetch.py. gguf_reader, strata_tokenizer and
+	# dflash2_pack are imported by installed strata_control modules.
 	insinto "${root}/tools"
-	# nemochonk_tokenizer.py (0.2.35) is imported by name from serve/server.py (__import__), so an
-	# import line never names it: it converts the NemoChonk pack's Tekken v15 tokenizer for serve.
+	# nemochonk_tokenizer.py, hy4_tokenizer.py and inkling_tokenizer.py are selected by name from
+	# serve/server.py (__import__) to extract missing serve tokenizers; inkling_tokenizer.py is also
+	# imported as `from tools import inkling_tokenizer` by strata_manifest.read_header(), which runs
+	# from strata_control/models.py and ling32_family.py. ling32_tokenizer.py additionally imports
+	# the unpackaged `tokenizers` Python package and is left out (server.py catches the failed import).
 	doins tools/gguf_reader.py tools/strata_tokenizer.py tools/dflash2_pack.py \
-		tools/nemochonk_tokenizer.py
+		tools/nemochonk_tokenizer.py tools/download_source.py \
+		tools/hy4_tokenizer.py tools/inkling_tokenizer.py
 	insinto "${root}/ref"
 	doins ref/load.py
 
