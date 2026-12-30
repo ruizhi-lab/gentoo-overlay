@@ -1,5 +1,5 @@
 From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
-Date: Sat, 19 Dec 2026 13:00:00 +0800
+Date: Wed, 30 Dec 2026 15:00:00 +0800
 Subject: [PATCH] cmake: app RPATH from CMAKE_INSTALL_LIBDIR, configurable assets dir
 
 Two build-system tweaks for a system installation:
@@ -19,9 +19,10 @@ Two build-system tweaks for a system installation:
    no longer exists) can point the engine at the installed assets.
 
 Upstream-Status: Not submitted (distro packaging details)
+---
 --- a/native/CMakeLists.txt
 +++ b/native/CMakeLists.txt
-@@ -28,6 +28,9 @@
+@@ -41,6 +41,9 @@
  option(TELA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors on tela targets" OFF)
  set(TELA_SANITIZER "" CACHE STRING "Optional host sanitizer mode: empty, asan, or tsan")
  set_property(CACHE TELA_SANITIZER PROPERTY STRINGS "" asan tsan)
@@ -31,34 +32,43 @@ Upstream-Status: Not submitted (distro packaging details)
  
  if(TELA_SANITIZER AND NOT MSVC)
    # Applied after project() so CUDA compiler ABI detection (CUDAHOSTCXX) never inherits host sanitizer runtimes.
-@@ -347,7 +350,7 @@
+@@ -308,7 +311,7 @@
+ tela_apply_warnings(tela_options_host)
+ target_include_directories(tela_options_host PUBLIC src include)
+ target_include_directories(tela_options_host SYSTEM PRIVATE third_party)
+-target_compile_definitions(tela_options_host PRIVATE TELA_STATIC TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
++target_compile_definitions(tela_options_host PRIVATE TELA_STATIC TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
+ target_link_libraries(tela_options_host PUBLIC tela_media_host)
+ 
+ add_library(tela_spec_host STATIC
+@@ -454,7 +457,7 @@
  )
- target_link_libraries(tela_common PUBLIC tela_nn tela_gpu tela_plan tela_text)
+ target_link_libraries(tela_common PUBLIC tela_nn tela_gpu tela_plan tela_seppia_text tela_options_host)
  target_include_directories(tela_common SYSTEM PRIVATE third_party)
 -target_compile_definitions(tela_common PRIVATE TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
 +target_compile_definitions(tela_common PRIVATE TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
  tela_apply_warnings(tela_common)
  
  add_library(tela_engine_util STATIC
-@@ -360,7 +363,7 @@
+@@ -463,7 +466,7 @@
  )
- target_link_libraries(tela_engine_util PUBLIC tela_common)
+ target_link_libraries(tela_engine_util PUBLIC tela_common tela_options_host)
  target_include_directories(tela_engine_util SYSTEM PRIVATE third_party)
 -target_compile_definitions(tela_engine_util PRIVATE TELA_STATIC TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
 +target_compile_definitions(tela_engine_util PRIVATE TELA_STATIC TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
  tela_apply_warnings(tela_engine_util)
  
  add_library(tela_h3_dit STATIC
-@@ -482,7 +485,7 @@
+@@ -585,7 +588,7 @@
  )
- target_link_libraries(tela_ideogram4 PUBLIC tela_qwen3vl tela_engine_util)
+ target_link_libraries(tela_ideogram4 PUBLIC tela_qwen3vl tela_engine_util tela_ideogram4_preview)
  target_include_directories(tela_ideogram4 SYSTEM PRIVATE third_party)
 -target_compile_definitions(tela_ideogram4 PRIVATE TELA_STATIC TELA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
 +target_compile_definitions(tela_ideogram4 PRIVATE TELA_STATIC TELA_ASSETS_DIR="${TELA_ASSETS_DIR}")
  tela_apply_warnings(tela_ideogram4)
  
  set(TELA_CODEC_GAZER_ROOT "" CACHE PATH "Prefix of patched FFmpeg 5.1 (codec_gazer) libs")
-@@ -546,7 +549,7 @@
+@@ -649,7 +652,7 @@
  )
  target_link_libraries(tela_h3_pipeline PUBLIC tela_h3_dit tela_h3_video_vae tela_h3_audio_vae tela_h3_latent_upscaler tela_qwen3vl tela_engine_util)
  target_include_directories(tela_h3_pipeline SYSTEM PRIVATE third_party)
@@ -67,7 +77,7 @@ Upstream-Status: Not submitted (distro packaging details)
  if(_tela_cg_dir)
    target_include_directories(tela_h3_pipeline SYSTEM PRIVATE "${_tela_cg_dir}/include")
    target_compile_definitions(tela_h3_pipeline PRIVATE TELA_HAVE_CODEC_GAZER=1)
-@@ -679,7 +682,12 @@
+@@ -778,7 +781,12 @@
    target_link_libraries(${app} PRIVATE tela_engine)
    tela_apply_warnings(${app})
    if(UNIX AND NOT APPLE)

@@ -27,14 +27,14 @@ CMAKE_USE_DIR="${S}/native"
 
 # The engine is under BUSL-1.1 (Tela, Copyright (c) 2026 ScrapeGraphAI Inc.); copies of that
 # licence and of the patched FFmpeg's LGPL-2.1 text are installed with the package. Bundled
-# third-party code: cpp-httplib and nlohmann/json (MIT), CUTLASS headers (BSD-3), the Qwen3-VL
+# third-party code: nlohmann/json and utf8proc (MIT), CUTLASS headers (BSD-3), the Qwen3-VL
 # tokenizer assets (Apache-2.0).
 LICENSE="Tela-BUSL-1.1 Tela-CodecOPSD-FFmpeg-2.1 MIT BSD Apache-2.0"
 SLOT="0"
 # Upstream supports NVIDIA RTX 20 series and newer (sm_75+); there is no HIP backend, and the
 # release archives and build scripts are x86_64 only.
 KEYWORDS="~amd64"
-PATCHES=( "${FILESDIR}/tela-0.6.1-libdir-rpath.patch" )
+PATCHES=( "${FILESDIR}/tela-0.6.3-libdir-rpath.patch" )
 
 CUDA_DEP="dev-util/nvidia-cuda-toolkit"
 

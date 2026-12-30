@@ -35,7 +35,7 @@ SLOT="0"
 # release archives and build scripts are x86_64 only.
 KEYWORDS=""
 PROPERTIES="live"
-PATCHES=( "${FILESDIR}/tela-0.6.1-libdir-rpath.patch" )
+PATCHES=( "${FILESDIR}/tela-0.6.3-libdir-rpath.patch" )
 
 CUDA_DEP="dev-util/nvidia-cuda-toolkit"
 
