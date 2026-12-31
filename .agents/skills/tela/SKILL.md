@@ -123,6 +123,8 @@ description: Gentoo overlay packaging rules for sci-ml/tela and its ComfyUI cust
   pins, ABI expectations (`abi` in `runtime_release.json` vs `engine.h`) or
   management-blocker logic; if `runtime_release.json` recommends a newer engine
   ABI than `sci-ml/tela` provides, bump `sci-ml/tela` together with the plugin.
+  Entries with `"recommended": false` are optional and do not force an engine
+  bump when their `abi` already matches.
 
 ## Tracking exclusions
 

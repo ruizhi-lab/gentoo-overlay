@@ -8,7 +8,13 @@ description: Network fetching and Docker build/testing rules for the ruizhi-over
 - Do not use the proxy by default. Only when a download fails, stalls, or is
   abnormally slow, use the local HTTP proxy `http://127.0.0.1:10808` through
   command environment variables; never hard-code it in an ebuild, `SRC_URI`,
-  `Manifest`, or repository file.
+  `Manifest`, or repository file. Give manual `curl` fetches `--max-time` (and
+  `-C -` when resuming) so a stalled transfer fails fast instead of hanging.
+- To test a `.deb` ebuild's `src_prepare` edits locally on a non-Debian host
+  without `dpkg-deb`, unpack with `ar p file.deb data.tar.* | tar -x...` (or
+  reuse the extracted tree). Put pre-fetched distfiles named after their
+  expected `${P}` filenames into a temp `DISTDIR` when running
+  `pkgdev manifest` offline/slow-network.
 - Some origins are normally very slow from this network, especially PyPI
   downloads for ComfyUI and the Python/PyTorch stack. For local fetching,
   dependency inspection, or test setup, use a Chinese mirror (for example a

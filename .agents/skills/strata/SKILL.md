@@ -13,6 +13,10 @@ description: Gentoo overlay packaging rules for sci-ml/strata, including version
   tag-only patch releases newer than the latest release notes. The `github` entry
   in `.github/scripts/check-updates.sh` compares releases, so its silence does not
   prove the tag list has nothing newer.
+- On every bump, dry-run all `PATCHES` with `patch -p1 --fuzz=0 --dry-run` against
+  the new release tarball: drop entries merged upstream from `PATCHES` and
+  delete their files, and re-derive line offsets of still-needed patches that
+  only apply with offsets so `eapply` applies cleanly.
 
 ## What to re-check on every bump
 

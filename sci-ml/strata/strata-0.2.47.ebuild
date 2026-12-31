@@ -105,7 +105,6 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
-	"${FILESDIR}/hy4-mtp-topk-default-args.patch"
 )
 
 src_prepare() {
@@ -193,7 +192,7 @@ engine_platform() {
 engine_version() {
 	local ver
 	# Upstream's project() line in engine/CMakeLists.txt names the engine build number, not PV: it lags
-	# the tag and moves on its own schedule (0.2.46 ships 0.1.98). Read it from the
+	# the tag and moves on its own schedule. Read it from the
 	# tarball instead of hardcoding it. A second project() line does not exist, but take the first anyway.
 	ver=$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' \
 		"${ENGINE_S}/CMakeLists.txt" | head -n 1)

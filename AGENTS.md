@@ -51,7 +51,10 @@ repository content (comments, docs, patches, commits, GitHub text) in English.
 - Prefer upstream config/env switches; otherwise remove the updater or patch its
   initializer in `src_prepare()` with checked input and `die` on mismatch.
   In-place binary patches (e.g. Electron `app.asar`) must match exactly once and
-  preserve replacement byte length.
+  preserve replacement byte length. Run the package's disable-updater script on
+  the new release's extracted binary on every bump: minified identifiers in the
+  matched snippet change across releases, and a 0-match failure means finding
+  the new `getVersion()` guard near `autoUpdater` and updating the pattern.
 - Keep release checks off by default (opt-in only when they merely report and
   never write outside user data), mention the disabled updater in `pkg_postinst`,
   and revbump published ebuilds when changing updater behaviour.

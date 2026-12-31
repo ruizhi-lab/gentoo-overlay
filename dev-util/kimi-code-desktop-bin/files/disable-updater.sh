@@ -9,7 +9,7 @@
 set -eu
 
 asar=$1
-old='if(t.L(o.app.getVersion())||t.r())return;'
+old='if(e.R(s.app.getVersion())||e.r())return;'
 new='if(!0)return;                            '
 
 count=$(LC_ALL=C grep -aboF -- "${old}" "${asar}" | wc -l)
