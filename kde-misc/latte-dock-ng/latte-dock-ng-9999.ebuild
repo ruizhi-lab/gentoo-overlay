@@ -16,6 +16,7 @@ EGIT_BRANCH="main"
 LICENSE="GPL-2+ GPL-3+ LGPL-2+ || ( LGPL-2.1 LGPL-3 )"
 SLOT="0"
 KEYWORDS=""
+IUSE="+glass"
 
 COMMON_DEPEND="
 	>=dev-libs/wayland-1.22
@@ -38,8 +39,9 @@ COMMON_DEPEND="
 	>=kde-frameworks/kpackage-${KFMIN}:6
 	>=kde-frameworks/kservice-${KFMIN}:6
 	>=kde-frameworks/ksvg-${KFMIN}:6
-	>=kde-frameworks/kwindowsystem-${KFMIN}:6
+	>=kde-frameworks/kwindowsystem-${KFMIN}:6[wayland]
 	>=kde-frameworks/kxmlgui-${KFMIN}:6
+	glass? ( >=kde-plasma/kwin-${PLASMA_MIN}:6 )
 	>=kde-plasma/kwayland-${PLASMA_MIN}:6
 	>=kde-plasma/layer-shell-qt-${PLASMA_MIN}:6
 	>=kde-plasma/libplasma-${PLASMA_MIN}:6=
@@ -52,6 +54,7 @@ RDEPEND="${COMMON_DEPEND}
 	>=kde-frameworks/kirigami-${KFMIN}:6
 	>=kde-frameworks/kitemmodels-${KFMIN}:6
 	>=kde-plasma/kpipewire-${PLASMA_MIN}:6
+	>=kde-plasma/plasma-pa-${PLASMA_MIN}:6
 "
 # Build-only: ECM reads these XML definitions to generate Wayland client bindings.
 DEPEND="${COMMON_DEPEND}
@@ -66,6 +69,7 @@ BDEPEND="
 
 src_configure() {
 	local mycmakeargs=(
+		-DLATTE_BUILD_KWIN_GLASS_EFFECT=$(usex glass)
 		-DBUILD_TESTING=OFF
 	)
 

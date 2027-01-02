@@ -5,6 +5,9 @@
     <name>Ruizhi Zhong</name>
     <email>ruizhi.zhong88@gmail.com</email>
   </maintainer>
+  <use>
+    <flag name="glass">Build and install the Liquid Glass and Frosted Glass KWin effect plugin</flag>
+  </use>
   <upstream>
     <remote-id type="github">ruizhi-lab/latte-dock-ng</remote-id>
   </upstream>
