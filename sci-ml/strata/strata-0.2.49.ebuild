@@ -105,11 +105,14 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/redact-portage-managed.patch"
+	"${FILESDIR}/package_engine-system-rocblas.patch"
 )
 
 src_prepare() {
 	# cmake_src_prepare applies PATCHES and then eapply_user, which Portage requires of every
-	# src_prepare(). The guard patch makes component-writing commands refuse under Portage.
+	# src_prepare(). The guard patch makes component-writing commands refuse under Portage; the
+	# packaging patch lets system rocBLAS (sci-libs/rocBLAS, --allow-lib) satisfy the RDNA2 Inkling
+	# HIP check without bundling a second copy of librocblas.so.
 	cmake_src_prepare
 }
 

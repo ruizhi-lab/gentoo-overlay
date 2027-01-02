@@ -1,0 +1,32 @@
+From: Ruizhi Zhong <ruizhi.zhong88@gmail.com>
+Date: Fri, 02 Jan 2027 10:30:00 +0800
+Subject: [PATCH] allow system rocBLAS for RDNA2 Inkling HIP packages
+
+package_engine.py refuses to package an inkling2 HIP component whose
+architecture list contains gfx103* targets unless librocblas.so is bundled
+inside the package directory. Upstream bundles ROCm libraries because its
+release feed targets systems without a ROCm installation.
+
+Gentoo links the engine against the system ROCm stack and already declares
+sci-libs/rocBLAS in RDEPEND for USE=hip, passing librocblas.so.* through
+--allow-lib to package_engine.py. Honour an explicit --allow-lib entry for
+librocblas.so as satisfying the RDNA2 rocBLAS requirement, matching the
+documented purpose of --allow-lib (an imported library provided by the
+target system).
+
+Upstream status: not submitted; Gentoo packaging policy (system ROCm libraries).
+---
+--- a/tools/packaging/package_engine.py
++++ b/tools/packaging/package_engine.py
+@@ -276,7 +276,10 @@
+             rel_paths = [f["path"].lower() for f in files]
+             if target.startswith("linux"):
+                 has_rocblas = any(Path(p).name.startswith("librocblas.so") for p in rel_paths)
+-                if not has_rocblas:
++                system_rocblas = any(
++                    fnmatch.fnmatch("librocblas.so.5", lib.lower()) for lib in (allow_libs or ())
++                )
++                if not has_rocblas and not system_rocblas:
+                     raise SystemExit(
+                         "refusing to package Linux RDNA2 Inkling HIP engine without librocblas.so.5 "
+                         "(required for #10934 RDNA2 prompt GEMMs; bundle verified ROCm 7.14.1 librocblas.so.5 + rocblas/library)"
