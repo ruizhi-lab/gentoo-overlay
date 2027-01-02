@@ -10,6 +10,10 @@ repository content (comments, docs, patches, commits, GitHub text) in English.
   updated with `pkgdev manifest`.
 - Run `pkgcheck scan` (with a task-specific `XDG_CACHE_HOME` under `/tmp` if
   needed), `xmllint --noout metadata.xml` and `git diff --check`.
+- When fetching distfiles manually (proxy or mirror workarounds), download them
+  straight into the Portage `DISTDIR` configured in `/etc/portage/make.conf`
+  (currently `/data/gentoo/distfiles`) under their expected `${P}` filenames,
+  not throwaway temp directories, so `pkgdev manifest` and builds reuse them.
 - On bumps, remove superseded release ebuilds but keep intentional live `9999`
   ebuilds. Add a revision (`-r1`) to a published ebuild only when build/install
   script logic or patches change (or updater behaviour changes); pure Manifest
